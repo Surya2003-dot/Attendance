@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SURYA CODE Attendance &amp; Payroll</title>
+  <link rel="stylesheet" href="vendor/bootstrap.min.css" />
+  <link rel="stylesheet" href="vendor/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <!-- LOGIN VIEW -->
+  <div id="login-view" class="login-screen">
+    <div class="login-card shadow-lg">
+      <div class="login-brand text-center mb-4">
+        <img src="../../assets/logo.svg" alt="SURYA CODE" class="login-logo mb-2" />
+        <h3 class="fw-bold mb-1">SURYA CODE</h3>
+        <div class="text-muted small">Attendance &amp; Payroll Desktop Suite</div>
+      </div>
+      <div id="login-error" class="alert alert-danger py-2 small d-none"></div>
+      <form id="login-form" autocomplete="off">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Username</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-person"></i></span>
+            <input type="text" class="form-control" id="login-username" placeholder="admin" required autofocus />
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Password</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-lock"></i></span>
+            <input type="password" class="form-control" id="login-password" placeholder="••••••••" required />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold" id="login-submit-btn">
+          <i class="bi bi-box-arrow-in-right me-1"></i> Sign In
+        </button>
+      </form>
+      <div class="mt-3 p-2 rounded bg-light border text-muted" style="font-size: 0.78rem;">
+        <div><strong>Default Admin:</strong> <code>admin</code> / <code>admin123</code></div>
+        <div><strong>Default Staff:</strong> <code>staff</code> / <code>staff123</code></div>
+      </div>
+      <div class="text-center text-muted mt-3" style="font-size: 0.76rem;">
+        suryacode.com &bull; suryacode26@gmail.com
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTHENTICATED APP SHELL -->
+  <div id="app-shell" class="app-shell d-none">
+    <!-- SIDEBAR -->
+    <div class="sidebar-slot">
+    <aside class="sidebar" id="app-sidebar">
+      <div class="sidebar-brand justify-content-between">
+        <div class="d-flex align-items-center gap-2 overflow-hidden">
+          <img src="../../assets/logo.svg" alt="SURYA CODE" class="sidebar-logo" />
+          <div class="overflow-hidden">
+            <div class="fw-bold text-white lh-sm">SURYA CODE</div>
+            <div class="sidebar-sub">Attendance &amp; Payroll</div>
+          </div>
+        </div>
+        <button type="button" class="btn-sidebar-close" id="btn-sidebar-close" title="Collapse sidebar" aria-label="Collapse sidebar">
+          <i class="bi bi-chevron-left"></i>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav">
+        <button class="nav-item active" data-route="dashboard" title="Dashboard"><i class="bi bi-speedometer2"></i><span>Dashboard</span></button>
+        <button class="nav-item" data-route="employees" title="Employees"><i class="bi bi-people"></i><span>Employees</span></button>
+        <button class="nav-item" data-route="shifts" title="Shifts"><i class="bi bi-clock-history"></i><span>Shifts</span></button>
+        <button class="nav-item" data-route="attendance" title="Attendance"><i class="bi bi-calendar-check"></i><span>Attendance</span></button>
+        <button class="nav-item" data-route="holidays" title="Holidays &amp; Leave"><i class="bi bi-calendar-event"></i><span>Holidays &amp; Leave</span></button>
+        <button class="nav-item" data-route="device" title="eSSL Device"><i class="bi bi-fingerprint"></i><span>eSSL Device</span></button>
+        <button class="nav-item" data-route="payroll" title="Payroll"><i class="bi bi-cash-stack"></i><span>Payroll</span></button>
+        <button class="nav-item" data-route="reports" title="Reports"><i class="bi bi-file-earmark-bar-graph"></i><span>Reports</span></button>
+        <button class="nav-item" data-route="settings" title="Settings &amp; Backup"><i class="bi bi-gear"></i><span>Settings &amp; Backup</span></button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="d-flex align-items-center gap-2 mb-2 sidebar-user-row">
+          <div class="user-avatar" id="user-avatar">A</div>
+          <div class="overflow-hidden sidebar-text">
+            <div class="text-white small fw-semibold text-truncate" id="user-display-name">Admin</div>
+            <div class="sidebar-sub text-uppercase" id="user-role-badge">ADMIN</div>
+          </div>
+        </div>
+        <button class="btn btn-sm btn-outline-light w-100 btn-sidebar-logout" id="btn-logout" title="Sign Out">
+          <i class="bi bi-box-arrow-left"></i><span class="ms-1">Sign Out</span>
+        </button>
+        <div class="sidebar-credit mt-2 sidebar-text">suryacode.com</div>
+      </div>
+    </aside>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="d-flex align-items-center gap-3">
+          <button type="button" class="btn btn-sm btn-outline-secondary btn-sidebar-toggle" id="btn-sidebar-toggle" title="Toggle sidebar">
+            <i class="bi bi-list fs-5 lh-1"></i>
+          </button>
+          <h5 class="mb-0 fw-bold text-dark" id="page-title">Dashboard</h5>
+          <span class="badge bg-light text-secondary border fw-normal" id="sync-status-pill">
+            <i class="bi bi-circle-fill text-success me-1" style="font-size:0.5rem"></i> Offline SQLite Ready
+          </span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-sm btn-outline-primary" id="topbar-quick-sync">
+            <i class="bi bi-arrow-repeat me-1"></i> Sync Device
+          </button>
+          <span class="text-muted small" id="topbar-clock"></span>
+        </div>
+      </header>
+
+      <main class="content-area" id="view-container"></main>
+    </div>
+  </div>
+
+  <!-- REUSABLE MODAL CONTAINER -->
+  <div class="modal fade" id="appModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg" id="appModalDialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold" id="appModalTitle">Dialog</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body" id="appModalBody"></div>
+        <div class="modal-footer" id="appModalFooter"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toast-container" style="z-index: 1090;"></div>
+
+  <script src="vendor/bootstrap.bundle.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/views/dashboard.js"></script>
+  <script src="js/views/employees.js"></script>
+  <script src="js/views/shifts.js"></script>
+  <script src="js/views/holidays.js"></script>
+  <script src="js/views/attendance.js"></script>
+  <script src="js/views/device.js"></script>
+  <script src="js/views/payroll.js"></script>
+  <script src="js/views/reports.js"></script>
+  <script src="js/views/settings.js"></script>
+</body>
+</html>

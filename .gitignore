@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build & Release Artifacts
+dist/
+zips/
+out/
+*.exe
+*.blockmap
+*.yml.bak
+
+# Local SQLite databases & backups
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.bak
+
+# Environment & OS files
+.env
+.env.*
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+npm-debug.log*
