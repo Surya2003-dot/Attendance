@@ -226,7 +226,7 @@ function buildDocs() {
   );
   html = html.replace(
     '<script src="js/api.js"></script>',
-    '<script src="js/demo-data.js"></script>\n  <script src="js/demo-preload.js"></script>\n  <script src="js/api.js"></script>'
+    '<script src="js/demo-data.js?v=2"></script>\n  <script src="js/demo-preload.js?v=2"></script>\n  <script src="js/api.js"></script>'
   );
   // Add friendly demo footer notice inside login card
   html = html.replace(
