@@ -32,6 +32,7 @@
     auditLogs: clone(DATA.auditLogs || []),
     unmappedUsers: clone(DATA.unmappedUsers || []),
     deviceInfo: clone(DATA.deviceInfo || { config: {}, library: {}, logs: [] }),
+    dashboardStats: clone(DATA.dashboardStats || { totalEmployees: 0, present: 0, absent: 0, late: 0, inside: 0, missing: 0, insideList: [], missingList: [], lateList: [], deptBreakdown: [], categoryStats: [], upcomingHolidays: [], lastSync: null }),
     dailyAttendanceByDate: clone(DATA.dailyAttendanceByDate || {}),
     payrollRuns: clone(DATA.payrollRuns || {}),
     reports: clone(DATA.reports || {}),
@@ -155,7 +156,9 @@
 
     // Dashboard
     getDashboardStats: (date) => {
-      if (!date || date === DATA.today) return ok(state.dashboardStats);
+      if (!date || date === DATA.today || !state.dailyAttendanceByDate[date]) {
+        return ok(state.dashboardStats);
+      }
       const rows = getOrComputeDaily(date);
       const insideList = rows.filter((r) => r.first_in && !r.last_out);
       const missingList = rows.filter((r) => r.status === 'missing_punch');
