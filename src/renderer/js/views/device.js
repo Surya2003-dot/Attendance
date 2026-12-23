@@ -100,6 +100,128 @@ App.registerView('device', {
         </div>
       </div>
 
+      <div class="card-panel mb-3">
+        <div class="p-3 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2" style="background:#f8fafc;">
+          <div>
+            <h6 class="mb-0 fw-bold" style="color:#0f285c;"><i class="bi bi-fingerprint text-primary me-2"></i>Complete Step-by-Step Guide: Add Employee Fingerprint &amp; Connect to Software</h6>
+            <div class="small text-muted">Follow these 5 simple steps to enroll an employee's finger on the eSSL machine and link it to SURYA CODE Attendance &amp; Payroll.</div>
+          </div>
+          <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1"><i class="bi bi-shield-check me-1"></i>Fingerprints stay safely on the eSSL machine</span>
+        </div>
+        <div class="p-3">
+          <div class="p-2 px-3 rounded border mb-3 small" style="background:#eff6ff;border-color:#bfdbfe !important;">
+            <strong><i class="bi bi-lightbulb-fill text-warning me-1"></i>How Linking Works (Simple Rule):</strong>
+            You do <u>not</u> scan fingerprints on your computer. The eSSL machine checks the finger and sends the <strong>User ID + Date/Time</strong> to this software. Just match the two IDs:
+            <span class="ms-2 badge bg-white text-dark border">eSSL Machine User ID: <strong>105</strong></span>
+            <i class="bi bi-arrow-left-right mx-1 text-primary"></i>
+            <span class="badge bg-white text-dark border">Software &ldquo;eSSL Device ID&rdquo;: <strong>105</strong></span>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-md-6 col-xl-4">
+              <div class="p-3 rounded border h-100 bg-white">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                  <span class="badge bg-primary rounded-pill">Step 1</span>
+                  <strong style="color:#0f285c;">Add Finger on eSSL Machine</strong>
+                </div>
+                <ol class="small text-muted ps-3 mb-0" style="line-height:1.65;">
+                  <li>Press <strong>M/OK</strong> on the eSSL machine keypad.</li>
+                  <li>Go to <strong>User Mgt &rarr; New User</strong>.</li>
+                  <li>Set a unique <strong>User ID</strong> (e.g. <code>105</code>) and write it down.</li>
+                  <li>Enter the employee&rsquo;s <strong>Name</strong>.</li>
+                  <li>Select <strong>Fingerprint</strong> &rarr; ask employee to press the same finger <strong>3 times</strong> until saved.</li>
+                  <li><em>Tip:</em> Also register a second backup finger (right &amp; left index).</li>
+                  <li>Press <strong>ESC</strong> to return to the home screen.</li>
+                </ol>
+              </div>
+            </div>
+
+            <div class="col-md-6 col-xl-4">
+              <div class="p-3 rounded border h-100 bg-white">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                  <span class="badge bg-primary rounded-pill">Step 2</span>
+                  <strong style="color:#0f285c;">Connect Machine to LAN</strong>
+                </div>
+                <ol class="small text-muted ps-3 mb-0" style="line-height:1.65;">
+                  <li>Plug a <strong>LAN (Ethernet) cable</strong> from the eSSL machine into the <strong>same Wi-Fi router / switch</strong> as this PC.</li>
+                  <li>On the machine: <strong>M/OK &rarr; Comm. &rarr; Ethernet</strong>.</li>
+                  <li>Set a fixed <strong>IP Address</strong> (e.g. <code>192.168.1.201</code>) with DHCP <strong>OFF</strong>.</li>
+                  <li>Subnet Mask: <code>255.255.255.0</code>.</li>
+                  <li>Gateway: your router IP (usually <code>192.168.1.1</code>).</li>
+                  <li>Port: <code>4370</code> &bull; Go to <strong>Comm. &rarr; PC Connection</strong> &rarr; note <strong>Comm Key</strong> (default <code>0</code>).</li>
+                </ol>
+              </div>
+            </div>
+
+            <div class="col-md-6 col-xl-4">
+              <div class="p-3 rounded border h-100 bg-white">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                  <span class="badge bg-primary rounded-pill">Step 3</span>
+                  <strong style="color:#0f285c;">Connect Software to Machine</strong>
+                </div>
+                <ol class="small text-muted ps-3 mb-0" style="line-height:1.65;">
+                  <li>In <strong>LAN Connection Settings</strong> above, turn <strong>OFF</strong> <em>Mock Device Mode</em>.</li>
+                  <li>Enter the exact <strong>Device IP</strong> (e.g. <code>192.168.1.201</code>).</li>
+                  <li>Set <strong>TCP Port</strong> to <code>4370</code> and match <strong>Comm Key</strong> (usually <code>0</code>).</li>
+                  <li>Click <strong>Save Settings</strong>.</li>
+                  <li>Click <strong>Test Connection</strong> and confirm you get a green <strong>Connected</strong> message.</li>
+                </ol>
+              </div>
+            </div>
+
+            <div class="col-md-6 col-xl-4">
+              <div class="p-3 rounded border h-100 bg-white d-flex flex-column justify-content-between">
+                <div>
+                  <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="badge bg-success rounded-pill">Step 4</span>
+                    <strong style="color:#0f285c;">Link Finger ID to Employee</strong>
+                  </div>
+                  <ol class="small text-muted ps-3 mb-2" style="line-height:1.65;">
+                    <li>Open the <strong>Employees</strong> page from the left menu.</li>
+                    <li>Click <strong>+ Add Employee</strong> (or <strong>Edit</strong> an existing employee).</li>
+                    <li>Type the <strong>exact same User ID</strong> from Step 1 (e.g. <code>105</code>) into the <strong>eSSL Device ID</strong> box.</li>
+                    <li>Fill Name, Shift, Salary &amp; Boarding Point, then click <strong>Save Employee</strong>.</li>
+                  </ol>
+                </div>
+                <div>
+                  <button type="button" class="btn btn-sm btn-outline-success" id="btn-guide-go-employees"><i class="bi bi-people me-1"></i> Open Employees Page</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-6 col-xl-4">
+              <div class="p-3 rounded border h-100 bg-white">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                  <span class="badge bg-success rounded-pill">Step 5</span>
+                  <strong style="color:#0f285c;">Verify Punch &amp; Sync Attendance</strong>
+                </div>
+                <ol class="small text-muted ps-3 mb-0" style="line-height:1.65;">
+                  <li>Ask the employee to scan their finger once on the eSSL machine (listen for &ldquo;Thank You&rdquo;).</li>
+                  <li>Come back here and click <strong>Sync Punches Now</strong> (or keep <strong>Auto-sync</strong> ON every 5 min).</li>
+                  <li>Open <strong>Attendance</strong> &mdash; the punch time appears under the employee automatically!</li>
+                  <li><em>Already punched before mapping?</em> A banner on <strong>Employees</strong> lists unmapped IDs; once you add that ID, old punches link automatically.</li>
+                </ol>
+              </div>
+            </div>
+
+            <div class="col-md-6 col-xl-4">
+              <div class="p-3 rounded border h-100" style="background:#fffbeb;border-color:#fde68a !important;">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                  <span class="badge bg-warning text-dark rounded-pill">Help</span>
+                  <strong style="color:#92400e;">No LAN / Troubleshooting</strong>
+                </div>
+                <ul class="small text-muted ps-3 mb-0" style="line-height:1.65;">
+                  <li><strong>Can&rsquo;t connect?</strong> Run <code>ping 192.168.1.201</code> in Windows Command Prompt to verify the cable &amp; IP.</li>
+                  <li><strong>Comm Key error?</strong> Set Comm Key to <code>0</code> on the machine (if on a private office LAN) or use USB import.</li>
+                  <li><strong>USB method (no cable):</strong> Insert pen drive into eSSL &rarr; <em>M/OK &rarr; USB Manager &rarr; Download &rarr; AttLog</em> &rarr; click <strong>Import .dat / .csv File</strong> above.</li>
+                  <li><strong>Safe &amp; Non-Destructive:</strong> Syncing skips duplicates and <strong>never</strong> deletes logs or fingerprints from the machine.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="card-panel">
         <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
           <h6 class="mb-0 fw-bold"><i class="bi bi-clock-history me-2"></i>Device Sync History</h6>
@@ -176,6 +298,11 @@ App.registerView('device', {
         btn.disabled = false;
       }
     });
+
+    const goEmpGuide = container.querySelector('#btn-guide-go-employees');
+    if (goEmpGuide) {
+      goEmpGuide.addEventListener('click', () => App.navigate('employees'));
+    }
 
     const importBtn = container.querySelector('#btn-import-usb');
     if (importBtn) {

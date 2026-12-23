@@ -225,6 +225,10 @@ function buildDocs() {
     'Live Web Demo (Sample Data)'
   );
   html = html.replace(
+    '<script src="js/views/device.js"></script>',
+    '<script src="js/views/device.js?v=5"></script>'
+  );
+  html = html.replace(
     '<script src="js/views/reports.js"></script>',
     '<script src="js/views/reports.js?v=4"></script>'
   );
