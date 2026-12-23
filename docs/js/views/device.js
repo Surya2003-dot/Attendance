@@ -104,68 +104,68 @@ App.registerView('device', {
       <div class="card-panel mb-3">
         <div class="p-3 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2" style="background:#f8fafc;">
           <div>
-            <h6 class="mb-0 fw-bold" style="color:#0f285c;"><i class="bi bi-fingerprint text-primary me-2"></i>Complete Step-by-Step Guide: Add Employee Fingerprint &amp; Connect to Software</h6>
-            <div class="small text-muted">Follow these 5 simple steps to enroll an employee's finger on the eSSL machine and link it to SURYA CODE Attendance &amp; Payroll.</div>
+            <h5 class="mb-1 fw-bold" style="color:#0f285c;"><i class="bi bi-fingerprint text-primary me-2"></i>Standard Operating Procedure: Biometric Enrollment &amp; System Integration</h5>
+            <div class="fw-semibold text-secondary" style="font-size:0.98rem;">Follow the five sequential steps below to enroll an employee fingerprint on the eSSL terminal and synchronize it with SURYA CODE Attendance &amp; Payroll.</div>
           </div>
-          <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1"><i class="bi bi-shield-check me-1"></i>Fingerprints stay safely on the eSSL machine</span>
+          <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 fw-bold" style="font-size:0.86rem;"><i class="bi bi-shield-check me-1"></i>Biometric Templates Remain Exclusively on the Device</span>
         </div>
         <div class="p-3">
-          <div class="p-2 px-3 rounded border mb-3 small" style="background:#eff6ff;border-color:#bfdbfe !important;">
-            <strong><i class="bi bi-lightbulb-fill text-warning me-1"></i>How Linking Works (Simple Rule):</strong>
-            You do <u>not</u> scan fingerprints on your computer. The eSSL machine checks the finger and sends the <strong>User ID + Date/Time</strong> to this software. Just match the two IDs:
-            <span class="ms-2 badge bg-white text-dark border">eSSL Machine User ID: <strong>105</strong></span>
-            <i class="bi bi-arrow-left-right mx-1 text-primary"></i>
-            <span class="badge bg-white text-dark border">Software &ldquo;eSSL Device ID&rdquo;: <strong>105</strong></span>
+          <div class="p-3 rounded border mb-3 fw-semibold" style="background:#eff6ff;border-color:#bfdbfe !important;font-size:1rem;color:#0f285c;">
+            <i class="bi bi-info-circle-fill text-primary me-2"></i><strong>ID Mapping Principle:</strong>
+            Biometric verification is performed solely on the eSSL terminal. The application receives only the <strong>User ID and Timestamp</strong>. Ensure both identifiers match identically:
+            <span class="ms-2 badge bg-white text-dark border fw-bold px-2 py-1" style="font-size:0.92rem;">eSSL Terminal User ID: 105</span>
+            <i class="bi bi-arrow-left-right mx-2 text-primary"></i>
+            <span class="badge bg-white text-dark border fw-bold px-2 py-1" style="font-size:0.92rem;">Application &ldquo;eSSL Device ID&rdquo;: 105</span>
           </div>
 
           <div class="row g-3">
             <div class="col-md-6 col-xl-4">
               <div class="p-3 rounded border h-100 bg-white">
-                <div class="d-flex align-items-center gap-2 mb-2">
-                  <span class="badge bg-primary rounded-pill">Step 1</span>
-                  <strong style="color:#0f285c;">Add Finger on eSSL Machine</strong>
+                <div class="d-flex align-items-center gap-2 mb-2 pb-2 border-bottom">
+                  <span class="badge bg-primary rounded-pill px-2 py-1 fw-bold" style="font-size:0.85rem;">Step 1</span>
+                  <h6 class="mb-0 fw-bold" style="color:#0f285c;font-size:1.06rem;">Enroll Fingerprint on Terminal</h6>
                 </div>
-                <ol class="small text-muted ps-3 mb-0" style="line-height:1.65;">
-                  <li>Press <strong>M/OK</strong> on the eSSL machine keypad.</li>
-                  <li>Go to <strong>User Mgt &rarr; New User</strong>.</li>
-                  <li>Set a unique <strong>User ID</strong> (e.g. <code>105</code>) and write it down.</li>
-                  <li>Enter the employee&rsquo;s <strong>Name</strong>.</li>
-                  <li>Select <strong>Fingerprint</strong> &rarr; ask employee to press the same finger <strong>3 times</strong> until saved.</li>
-                  <li><em>Tip:</em> Also register a second backup finger (right &amp; left index).</li>
-                  <li>Press <strong>ESC</strong> to return to the home screen.</li>
+                <ol class="fw-semibold text-dark ps-3 mb-0" style="font-size:0.96rem;line-height:1.75;">
+                  <li>Press <strong>M/OK</strong> on the eSSL terminal keypad.</li>
+                  <li>Navigate to <strong>User Management &rarr; New User</strong>.</li>
+                  <li>Assign a unique <strong>User ID</strong> (for example, <strong>105</strong>) and record it for Step 4.</li>
+                  <li>Enter the employee&rsquo;s <strong>Full Name</strong>.</li>
+                  <li>Select <strong>Fingerprint</strong> and scan the designated finger <strong>three (3) consecutive times</strong> until confirmation appears.</li>
+                  <li>Enroll a secondary finger as a backup credential.</li>
+                  <li>Press <strong>ESC</strong> to save and return to the main screen.</li>
                 </ol>
               </div>
             </div>
 
             <div class="col-md-6 col-xl-4">
               <div class="p-3 rounded border h-100 bg-white">
-                <div class="d-flex align-items-center gap-2 mb-2">
-                  <span class="badge bg-primary rounded-pill">Step 2</span>
-                  <strong style="color:#0f285c;">Connect Machine to LAN</strong>
+                <div class="d-flex align-items-center gap-2 mb-2 pb-2 border-bottom">
+                  <span class="badge bg-primary rounded-pill px-2 py-1 fw-bold" style="font-size:0.85rem;">Step 2</span>
+                  <h6 class="mb-0 fw-bold" style="color:#0f285c;font-size:1.06rem;">Configure Network (LAN)</h6>
                 </div>
-                <ol class="small text-muted ps-3 mb-0" style="line-height:1.65;">
-                  <li>Plug a <strong>LAN (Ethernet) cable</strong> from the eSSL machine into the <strong>same Wi-Fi router / switch</strong> as this PC.</li>
-                  <li>On the machine: <strong>M/OK &rarr; Comm. &rarr; Ethernet</strong>.</li>
-                  <li>Set a fixed <strong>IP Address</strong> (e.g. <code>192.168.1.201</code>) with DHCP <strong>OFF</strong>.</li>
-                  <li>Subnet Mask: <code>255.255.255.0</code>.</li>
-                  <li>Gateway: your router IP (usually <code>192.168.1.1</code>).</li>
-                  <li>Port: <code>4370</code> &bull; Go to <strong>Comm. &rarr; PC Connection</strong> &rarr; note <strong>Comm Key</strong> (default <code>0</code>).</li>
+                <ol class="fw-semibold text-dark ps-3 mb-0" style="font-size:0.96rem;line-height:1.75;">
+                  <li>Connect an <strong>Ethernet (LAN) cable</strong> from the eSSL terminal to the <strong>same router or switch</strong> used by this workstation.</li>
+                  <li>On the terminal, open <strong>M/OK &rarr; Comm. &rarr; Ethernet</strong>.</li>
+                  <li>Disable <strong>DHCP</strong> and assign a static <strong>IP Address</strong> (for example, <strong>192.168.1.201</strong>).</li>
+                  <li>Set <strong>Subnet Mask</strong> to <strong>255.255.255.0</strong>.</li>
+                  <li>Set <strong>Gateway</strong> to your router address (typically <strong>192.168.1.1</strong>).</li>
+                  <li>Confirm <strong>Port: 4370</strong> and verify the <strong>Comm Key</strong> under <strong>Comm. &rarr; PC Connection</strong> (default: <strong>0</strong>).</li>
                 </ol>
               </div>
             </div>
 
             <div class="col-md-6 col-xl-4">
               <div class="p-3 rounded border h-100 bg-white">
-                <div class="d-flex align-items-center gap-2 mb-2">
-                  <span class="badge bg-primary rounded-pill">Step 3</span>
-                  <strong style="color:#0f285c;">Connect Software to Machine</strong>
+                <div class="d-flex align-items-center gap-2 mb-2 pb-2 border-bottom">
+                  <span class="badge bg-primary rounded-pill px-2 py-1 fw-bold" style="font-size:0.85rem;">Step 3</span>
+                  <h6 class="mb-0 fw-bold" style="color:#0f285c;font-size:1.06rem;">Establish Application Connection</h6>
                 </div>
-                <ol class="small text-muted ps-3 mb-0" style="line-height:1.65;">
-                  <li>In <strong>LAN Connection Settings</strong> above, turn <strong>OFF</strong> <em>Mock Device Mode</em>.</li>
-                  <li>Enter the exact <strong>Device IP</strong> (e.g. <code>192.168.1.201</code>).</li>
-                  <li>Set <strong>TCP Port</strong> to <code>4370</code> and match <strong>Comm Key</strong> (usually <code>0</code>).</li>
-                  <li>Click <strong>Save Settings</strong>.</li>
-                  <li>Click <strong>Test Connection</strong> and confirm you get a green <strong>Connected</strong> message.</li>
+                <ol class="fw-semibold text-dark ps-3 mb-0" style="font-size:0.96rem;line-height:1.75;">
+                  <li>In <strong>LAN Connection Settings</strong> above, disable <strong>Mock Device Mode</strong>.</li>
+                  <li>Enter the exact <strong>Device IP Address</strong> configured in Step 2 (e.g., <strong>192.168.1.201</strong>).</li>
+                  <li>Set <strong>TCP Port</strong> to <strong>4370</strong> and enter the matching <strong>Comm Key</strong> (default: <strong>0</strong>).</li>
+                  <li>Select <strong>Save Settings</strong>.</li>
+                  <li>Select <strong>Test Connection</strong> and confirm that a green <strong>Connected</strong> confirmation is displayed.</li>
                 </ol>
               </div>
             </div>
@@ -173,49 +173,49 @@ App.registerView('device', {
             <div class="col-md-6 col-xl-4">
               <div class="p-3 rounded border h-100 bg-white d-flex flex-column justify-content-between">
                 <div>
-                  <div class="d-flex align-items-center gap-2 mb-2">
-                    <span class="badge bg-success rounded-pill">Step 4</span>
-                    <strong style="color:#0f285c;">Link Finger ID to Employee</strong>
+                  <div class="d-flex align-items-center gap-2 mb-2 pb-2 border-bottom">
+                    <span class="badge bg-success rounded-pill px-2 py-1 fw-bold" style="font-size:0.85rem;">Step 4</span>
+                    <h6 class="mb-0 fw-bold" style="color:#0f285c;font-size:1.06rem;">Map Device ID to Employee</h6>
                   </div>
-                  <ol class="small text-muted ps-3 mb-2" style="line-height:1.65;">
-                    <li>Open the <strong>Employees</strong> page from the left menu.</li>
-                    <li>Click <strong>+ Add Employee</strong> (or <strong>Edit</strong> an existing employee).</li>
-                    <li>Type the <strong>exact same User ID</strong> from Step 1 (e.g. <code>105</code>) into the <strong>eSSL Device ID</strong> box.</li>
-                    <li>Fill Name, Shift, Salary &amp; Boarding Point, then click <strong>Save Employee</strong>.</li>
+                  <ol class="fw-semibold text-dark ps-3 mb-3" style="font-size:0.96rem;line-height:1.75;">
+                    <li>Navigate to the <strong>Employees</strong> module from the navigation menu.</li>
+                    <li>Select <strong>Add Employee</strong> (or <strong>Edit</strong> for an existing employee record).</li>
+                    <li>Enter the exact <strong>User ID</strong> from Step 1 (e.g., <strong>105</strong>) into the <strong>eSSL Device ID</strong> field.</li>
+                    <li>Complete the shift, salary, and boarding details, then select <strong>Save Employee</strong>.</li>
                   </ol>
                 </div>
                 <div>
-                  <button type="button" class="btn btn-sm btn-outline-success" id="btn-guide-go-employees"><i class="bi bi-people me-1"></i> Open Employees Page</button>
+                  <button type="button" class="btn btn-outline-success fw-bold" id="btn-guide-go-employees"><i class="bi bi-people me-1"></i> Open Employees Module</button>
                 </div>
               </div>
             </div>
 
             <div class="col-md-6 col-xl-4">
               <div class="p-3 rounded border h-100 bg-white">
-                <div class="d-flex align-items-center gap-2 mb-2">
-                  <span class="badge bg-success rounded-pill">Step 5</span>
-                  <strong style="color:#0f285c;">Verify Punch &amp; Sync Attendance</strong>
+                <div class="d-flex align-items-center gap-2 mb-2 pb-2 border-bottom">
+                  <span class="badge bg-success rounded-pill px-2 py-1 fw-bold" style="font-size:0.85rem;">Step 5</span>
+                  <h6 class="mb-0 fw-bold" style="color:#0f285c;font-size:1.06rem;">Verify &amp; Synchronize Attendance</h6>
                 </div>
-                <ol class="small text-muted ps-3 mb-0" style="line-height:1.65;">
-                  <li>Ask the employee to scan their finger once on the eSSL machine (listen for &ldquo;Thank You&rdquo;).</li>
-                  <li>Come back here and click <strong>Sync Punches Now</strong> (or keep <strong>Auto-sync</strong> ON every 5 min).</li>
-                  <li>Open <strong>Attendance</strong> &mdash; the punch time appears under the employee automatically!</li>
-                  <li><em>Already punched before mapping?</em> A banner on <strong>Employees</strong> lists unmapped IDs; once you add that ID, old punches link automatically.</li>
+                <ol class="fw-semibold text-dark ps-3 mb-0" style="font-size:0.96rem;line-height:1.75;">
+                  <li>Click <strong>Test Fingerprint</strong> above and request the employee to scan once to verify identification without marking attendance.</li>
+                  <li>For live attendance capture, select <strong>Sync Punches Now</strong> (or enable <strong>Auto-sync</strong> at the preferred interval).</li>
+                  <li>Open the <strong>Attendance</strong> module to confirm the recorded punch timestamp.</li>
+                  <li>Unmapped punches recorded earlier will automatically link and recalculate once the matching <strong>eSSL Device ID</strong> is saved.</li>
                 </ol>
               </div>
             </div>
 
             <div class="col-md-6 col-xl-4">
               <div class="p-3 rounded border h-100" style="background:#fffbeb;border-color:#fde68a !important;">
-                <div class="d-flex align-items-center gap-2 mb-2">
-                  <span class="badge bg-warning text-dark rounded-pill">Help</span>
-                  <strong style="color:#92400e;">No LAN / Troubleshooting</strong>
+                <div class="d-flex align-items-center gap-2 mb-2 pb-2 border-bottom border-warning-subtle">
+                  <span class="badge bg-warning text-dark rounded-pill px-2 py-1 fw-bold" style="font-size:0.85rem;">Notes</span>
+                  <h6 class="mb-0 fw-bold" style="color:#92400e;font-size:1.06rem;">Offline Mode &amp; Troubleshooting</h6>
                 </div>
-                <ul class="small text-muted ps-3 mb-0" style="line-height:1.65;">
-                  <li><strong>Can&rsquo;t connect?</strong> Run <code>ping 192.168.1.201</code> in Windows Command Prompt to verify the cable &amp; IP.</li>
-                  <li><strong>Comm Key error?</strong> Set Comm Key to <code>0</code> on the machine (if on a private office LAN) or use USB import.</li>
-                  <li><strong>USB method (no cable):</strong> Insert pen drive into eSSL &rarr; <em>M/OK &rarr; USB Manager &rarr; Download &rarr; AttLog</em> &rarr; click <strong>Import .dat / .csv File</strong> above.</li>
-                  <li><strong>Safe &amp; Non-Destructive:</strong> Syncing skips duplicates and <strong>never</strong> deletes logs or fingerprints from the machine.</li>
+                <ul class="fw-semibold text-dark ps-3 mb-0" style="font-size:0.96rem;line-height:1.75;">
+                  <li><strong>Connectivity Check:</strong> Execute <strong>ping 192.168.1.201</strong> in Command Prompt to verify network reachability.</li>
+                  <li><strong>Authentication Error:</strong> Set Comm Key to <strong>0</strong> on a private local network, or use the USB import option.</li>
+                  <li><strong>USB Data Transfer:</strong> Export logs via <strong>M/OK &rarr; USB Manager &rarr; Download &rarr; AttLog</strong>, then select <strong>Import .dat / .csv File</strong>.</li>
+                  <li><strong>Data Integrity:</strong> Synchronization skips duplicate entries and <strong>never</strong> deletes attendance logs or biometric templates from the terminal.</li>
                 </ul>
               </div>
             </div>
@@ -347,54 +347,54 @@ App.registerView('device', {
     let seconds = 0;
 
     const bodyHtml = `
-      <div class="alert alert-info py-2 small mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+      <div class="alert alert-info py-2 px-3 mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2 fw-semibold" style="font-size:0.98rem;">
         <div>
-          <i class="bi bi-shield-check me-1"></i>
-          <strong>TEST MODE ONLY:</strong> Scanning a finger here shows the employee&rsquo;s details immediately &mdash;
-          <strong>it does NOT mark attendance</strong> in this software and does NOT store fingerprint images.
+          <i class="bi bi-shield-check me-2"></i>
+          <strong>VERIFICATION MODE ONLY:</strong> Scanning a fingerprint displays the corresponding employee profile for confirmation.
+          <strong>Attendance is NOT recorded</strong> and biometric templates are never stored.
         </div>
-        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Read-Only Preview</span>
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 fw-bold" style="font-size:0.84rem;">Read-Only Verification</span>
       </div>
 
       <div id="ft-status-box" class="p-3 rounded border mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2" style="background:#f8fafc;">
         <div class="d-flex align-items-center gap-3">
           <div class="spinner-border spinner-border-sm text-primary" id="ft-spinner" role="status"></div>
           <div>
-            <div class="fw-bold" id="ft-status-title" style="color:#0f285c;">Connecting to eSSL device...</div>
-            <div class="small text-muted" id="ft-status-msg">Please wait while the live listener starts.</div>
+            <div class="fw-bold" id="ft-status-title" style="color:#0f285c;font-size:1.05rem;">Establishing Device Connection&hellip;</div>
+            <div class="fw-semibold text-secondary" id="ft-status-msg" style="font-size:0.95rem;">Please wait while the biometric verification listener is initialized.</div>
           </div>
         </div>
-        <span class="badge bg-light text-dark border" id="ft-timer">0s</span>
+        <span class="badge bg-light text-dark border fw-bold px-2 py-1" id="ft-timer" style="font-size:0.9rem;">0s</span>
       </div>
 
-      <div id="ft-sim-bar" class="p-2 px-3 rounded border mb-3 d-none" style="background:#fffbeb;border-color:#fde68a !important;">
+      <div id="ft-sim-bar" class="p-3 rounded border mb-3 d-none" style="background:#fffbeb;border-color:#fde68a !important;">
         <div class="d-flex align-items-center gap-2 flex-wrap">
-          <span class="small fw-semibold text-warning-emphasis"><i class="bi bi-cpu me-1"></i>Simulate Punch (Mock Mode):</span>
-          <select class="form-select form-select-sm" id="ft-sim-select" style="width:290px;">
+          <span class="fw-bold text-warning-emphasis" style="font-size:0.96rem;"><i class="bi bi-cpu me-1"></i>Simulate Verification (Mock Mode):</span>
+          <select class="form-select fw-semibold" id="ft-sim-select" style="width:320px;">
             ${mappedEmps.map((e) => `<option value="${UI.esc(e.device_user_id)}">ID ${UI.esc(e.device_user_id)} — ${UI.esc(e.emp_code)} ${UI.esc(e.full_name)}</option>`).join('')}
-            <option value="999">ID 999 — (Unmapped / Unknown Finger)</option>
+            <option value="999">ID 999 — Unmapped Biometric Identifier</option>
           </select>
-          <button type="button" class="btn btn-sm btn-warning fw-semibold" id="btn-ft-simulate"><i class="bi bi-fingerprint me-1"></i>Simulate Finger Scan</button>
+          <button type="button" class="btn btn-warning fw-bold px-3" id="btn-ft-simulate"><i class="bi bi-fingerprint me-1"></i>Execute Test Scan</button>
         </div>
       </div>
 
       <div id="ft-result-area" class="mb-3">
-        <div class="p-4 text-center text-muted border rounded bg-white">
-          <i class="bi bi-fingerprint d-block mb-2 text-primary opacity-50" style="font-size:2.6rem;"></i>
-          <div class="fw-semibold">Waiting for fingerprint punch...</div>
-          <div class="small">Employee details will appear right here as soon as a finger is scanned.</div>
+        <div class="p-4 text-center text-secondary border rounded bg-white">
+          <i class="bi bi-fingerprint d-block mb-2 text-primary opacity-50" style="font-size:2.8rem;"></i>
+          <div class="fw-bold" style="font-size:1.05rem;color:#0f285c;">Awaiting Biometric Verification</div>
+          <div class="fw-semibold mt-1" style="font-size:0.95rem;">Employee identification details will be displayed immediately upon scanning.</div>
         </div>
       </div>
 
       <div>
-        <h6 class="fw-bold small text-uppercase text-muted mb-2"><i class="bi bi-list-check me-1"></i>Recent Test Scans (This Session)</h6>
+        <h6 class="fw-bold text-uppercase mb-2" style="color:#0f285c;font-size:0.92rem;"><i class="bi bi-list-check me-1"></i>Verification Session Log</h6>
         <div class="table-responsive border rounded" style="max-height:190px;overflow-y:auto;">
           <table class="table table-modern mb-0">
             <thead>
-              <tr><th>Time</th><th>Device ID</th><th>Employee</th><th>Dept / Shift</th><th>Result</th></tr>
+              <tr><th>Timestamp</th><th>Device ID</th><th>Employee</th><th>Department / Shift</th><th>Status</th></tr>
             </thead>
             <tbody id="ft-history-body">
-              <tr><td colspan="5" class="text-center text-muted py-3 small">No test scans yet.</td></tr>
+              <tr><td colspan="5" class="text-center text-muted py-3 fw-semibold">No verification scans recorded in this session.</td></tr>
             </tbody>
           </table>
         </div>
@@ -435,17 +435,17 @@ App.registerView('device', {
                 <div class="small text-muted mt-1"><i class="bi bi-clock me-1"></i>${UI.esc(timeFmt)}</div>
               </div>
             </div>
-            <div class="row g-2 small mt-2 pt-2 border-top border-success-subtle">
+            <div class="row g-2 mt-2 pt-2 border-top border-success-subtle fw-semibold" style="font-size:0.98rem;">
               <div class="col-md-4"><strong>Employee ID:</strong> ${UI.esc(emp.emp_code)}</div>
-              <div class="col-md-4"><strong>eSSL Device ID:</strong> <span class="badge bg-primary">${UI.esc(payload.device_user_id)}</span></div>
-              <div class="col-md-4"><strong>Status:</strong> ${emp.is_active ? '<span class="text-success fw-semibold">Active</span>' : '<span class="text-danger fw-semibold">Inactive</span>'}</div>
+              <div class="col-md-4"><strong>eSSL Device ID:</strong> <span class="badge bg-primary fw-bold">${UI.esc(payload.device_user_id)}</span></div>
+              <div class="col-md-4"><strong>Status:</strong> ${emp.is_active ? '<span class="text-success fw-bold">Active</span>' : '<span class="text-danger fw-bold">Inactive</span>'}</div>
               <div class="col-md-6"><strong>Shift:</strong> ${UI.esc(shiftText)}</div>
               <div class="col-md-6"><strong>Boarding / Bus:</strong> ${UI.esc(emp.boarding_place || '-')}${emp.bus_no ? ` (${UI.esc(emp.bus_no)})` : ''}</div>
               <div class="col-md-6"><strong>Category / Type:</strong> ${UI.esc(emp.employment_type || 'Permanent')} &bull; ${UI.esc(emp.salary_type || 'monthly')}</div>
               <div class="col-md-6"><strong>Phone:</strong> ${UI.esc(emp.phone || '-')}</div>
             </div>
-            <div class="small text-success-emphasis mt-2 fw-semibold">
-              <i class="bi bi-info-circle me-1"></i>Fingerprint matched properly! Attendance was <u>NOT</u> marked during this test.
+            <div class="text-success-emphasis mt-2 fw-bold" style="font-size:0.96rem;">
+              <i class="bi bi-info-circle me-1"></i>Biometric identity confirmed. Attendance was <u>NOT</u> recorded during this verification test.
             </div>
           </div>
         `;
@@ -456,15 +456,15 @@ App.registerView('device', {
               <div class="d-flex align-items-center gap-2">
                 <i class="bi bi-exclamation-triangle-fill text-warning fs-3"></i>
                 <div>
-                  <h5 class="mb-0 fw-bold" style="color:#9a3412;">Unmapped Fingerprint — User ID ${UI.esc(payload.device_user_id)}</h5>
-                  <div class="small text-muted">The eSSL machine detected a finger, but no employee in this software has <strong>eSSL Device ID = ${UI.esc(payload.device_user_id)}</strong>.</div>
+                  <h5 class="mb-0 fw-bold" style="color:#9a3412;">Unmapped Biometric Identifier — User ID ${UI.esc(payload.device_user_id)}</h5>
+                  <div class="fw-semibold text-dark mt-1" style="font-size:0.96rem;">The eSSL terminal detected a valid scan, but no employee profile is linked to <strong>eSSL Device ID = ${UI.esc(payload.device_user_id)}</strong>.</div>
                 </div>
               </div>
-              <div class="text-end small text-muted">${UI.esc(timeFmt)}</div>
+              <div class="text-end fw-semibold text-muted" style="font-size:0.92rem;">${UI.esc(timeFmt)}</div>
             </div>
             <div class="mt-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
-              <div class="small" style="color:#9a3412;">Go to <strong>Employees &rarr; Add / Edit Employee</strong> and enter <code>${UI.esc(payload.device_user_id)}</code> into <strong>eSSL Device ID</strong>.</div>
-              <button type="button" class="btn btn-sm btn-outline-warning text-dark" id="btn-ft-go-emp"><i class="bi bi-people me-1"></i>Open Employees</button>
+              <div class="fw-bold" style="color:#9a3412;font-size:0.95rem;">Open <strong>Employees &rarr; Add / Edit Employee</strong> and assign <strong>${UI.esc(payload.device_user_id)}</strong> to <strong>eSSL Device ID</strong>.</div>
+              <button type="button" class="btn btn-outline-warning text-dark fw-bold" id="btn-ft-go-emp"><i class="bi bi-people me-1"></i>Open Employees</button>
             </div>
           </div>
         `;
@@ -518,7 +518,7 @@ App.registerView('device', {
 
       if (res.mock) {
         if (spinnerEl) spinnerEl.classList.add('d-none');
-        if (titleEl) titleEl.textContent = 'Ready — Mock Device Simulator Active';
+        if (titleEl) titleEl.textContent = 'Ready — Biometric Verification Simulator Active';
         if (msgEl) msgEl.textContent = res.message;
         if (simBar) simBar.classList.remove('d-none');
 
@@ -533,7 +533,7 @@ App.registerView('device', {
           });
         }
       } else {
-        if (titleEl) titleEl.textContent = 'Listening Live — Scan Finger on eSSL Machine';
+        if (titleEl) titleEl.textContent = 'Active Verification Listener — Proceed to Scan Fingerprint';
         if (msgEl) msgEl.textContent = res.message;
       }
     } catch (err) {

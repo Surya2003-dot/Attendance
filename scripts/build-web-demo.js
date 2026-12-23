@@ -227,7 +227,7 @@ function buildDocs() {
   );
   html = html.replace(
     '<script src="js/views/device.js"></script>',
-    '<script src="js/views/device.js?v=7"></script>'
+    '<script src="js/views/device.js?v=8"></script>'
   );
   html = html.replace(
     '<script src="js/views/reports.js"></script>',
