@@ -23,6 +23,7 @@
     users: clone(DATA.users || []),
     departments: clone(DATA.departments || []),
     designations: clone(DATA.designations || []),
+    boardingPlaces: clone(DATA.boardingPlaces || []),
     shifts: clone(DATA.shifts || []),
     employees: clone(DATA.employees || []),
     employeeProfiles: clone(DATA.employeeProfiles || {}),
@@ -103,7 +104,9 @@
   }
 
   function getBoardingPlacesList() {
-    return [...new Set(state.employees.map((e) => String(e.boarding_place || '').trim()).filter(Boolean))].sort();
+    const fromMaster = state.boardingPlaces.map((b) => String(b.name || '').trim()).filter(Boolean);
+    const fromEmps = state.employees.map((e) => String(e.boarding_place || '').trim()).filter(Boolean);
+    return [...new Set([...fromMaster, ...fromEmps])].sort();
   }
 
   function getOrComputeDaily(date) {
@@ -247,6 +250,29 @@
     },
     deleteDesignation: (id) => {
       state.designations = state.designations.filter((d) => Number(d.id) !== Number(id));
+      return ok({ deleted: true });
+    },
+    listBoardingPlaces: () => ok(state.boardingPlaces.map((b) => ({
+      ...b,
+      emp_count: state.employees.filter((e) => String(e.boarding_place || '').trim().toLowerCase() === String(b.name).toLowerCase()).length
+    }))),
+    addBoardingPlace: (name) => {
+      const trimmed = String(name || '').trim();
+      if (!trimmed) return fail('Boarding place name is required.');
+      if (state.boardingPlaces.some((b) => b.name.toLowerCase() === trimmed.toLowerCase())) {
+        return fail(`Boarding place "${trimmed}" already exists.`);
+      }
+      const item = { id: newId(), name: trimmed, emp_count: 0 };
+      state.boardingPlaces.push(item);
+      state.boardingPlaces.sort((a, b) => a.name.localeCompare(b.name));
+      return ok(item);
+    },
+    deleteBoardingPlace: (id) => {
+      const row = state.boardingPlaces.find((b) => Number(b.id) === Number(id));
+      if (!row) return fail('Boarding place not found.');
+      const used = state.employees.filter((e) => String(e.boarding_place || '').trim().toLowerCase() === String(row.name).toLowerCase()).length;
+      if (used > 0) return fail(`Cannot delete "${row.name}": ${used} employee(s) are assigned to it.`);
+      state.boardingPlaces = state.boardingPlaces.filter((b) => Number(b.id) !== Number(id));
       return ok({ deleted: true });
     },
     saveEmployee: (data) => {

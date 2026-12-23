@@ -150,6 +150,21 @@ function registerIpcHandlers({
     return employeeService.deleteDesignation(id);
   });
 
+  handle('boarding:list', () => {
+    authManager.requireAuth();
+    return employeeService.listBoardingPlaces();
+  });
+
+  handle('boarding:add', ({ name }) => {
+    authManager.requireRole(['admin']);
+    return employeeService.addBoardingPlace(name);
+  });
+
+  handle('boarding:delete', ({ id }) => {
+    authManager.requireRole(['admin']);
+    return employeeService.deleteBoardingPlace(id);
+  });
+
   handle('employees:save', (data) => {
     const user = authManager.requireRole(['admin']);
     return employeeService.save(data, user.id);

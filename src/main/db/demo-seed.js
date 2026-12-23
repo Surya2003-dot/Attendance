@@ -92,9 +92,10 @@ function seedFullDemoDataset({
   const shiftRows = db.prepare('SELECT * FROM shifts').all();
   const shiftByName = new Map(shiftRows.map((s) => [s.name, s]));
 
-  // 2. Ensure departments & designations + 30 employees exist
+  // 2. Ensure departments, designations & boarding places + 30 employees exist
   const insDept = db.prepare('INSERT OR IGNORE INTO departments (name) VALUES (?)');
   const insDesig = db.prepare('INSERT OR IGNORE INTO designations (name) VALUES (?)');
+  const insBp = db.prepare('INSERT OR IGNORE INTO boarding_places (name) VALUES (?)');
   const findEmp = db.prepare('SELECT id, shift_id, bank_name FROM employees WHERE emp_code = ?');
   const insEmp = db.prepare(`
     INSERT INTO employees (
@@ -162,6 +163,7 @@ function seedFullDemoDataset({
 
       const shift = shiftByName.get(shiftName) || shiftRows[0];
       const [boarding_place, bus_no] = DEMO_ROUTES[idx % DEMO_ROUTES.length];
+      if (boarding_place) insBp.run(boarding_place);
       const payload = {
         emp_code,
         device_user_id,

@@ -164,6 +164,7 @@ function buildSnapshot() {
     users,
     departments: employeeService.listDepartments(),
     designations: employeeService.listDesignations(),
+    boardingPlaces: employeeService.listBoardingPlaces(),
     shifts: shiftService.list({ includeInactive: true }),
     employees,
     employeeProfiles,
@@ -238,7 +239,7 @@ function buildDocs() {
   );
   html = html.replace(
     '<script src="js/views/employees.js"></script>',
-    '<script src="js/views/employees.js?v=4"></script>'
+    '<script src="js/views/employees.js?v=6"></script>'
   );
   html = html.replace(
     '<script src="js/views/attendance.js"></script>',
@@ -254,7 +255,7 @@ function buildDocs() {
   );
   html = html.replace(
     '<script src="js/api.js"></script>',
-    '<script src="js/demo-data.js?v=4"></script>\n  <script src="js/demo-preload.js?v=4"></script>\n  <script src="js/api.js"></script>'
+    '<script src="js/demo-data.js?v=6"></script>\n  <script src="js/demo-preload.js?v=6"></script>\n  <script src="js/api.js"></script>'
   );
   // Add friendly demo footer notice inside login card
   html = html.replace(

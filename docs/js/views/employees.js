@@ -40,15 +40,16 @@ App.registerView('employees', {
   },
 
   async render(container) {
-    const [employees, shifts, deptItems, desigItems, boardingPlaces, unmapped, settings] = await Promise.all([
+    const [employees, shifts, deptItems, desigItems, boardingPlaceItems, unmapped, settings] = await Promise.all([
       API.call('listEmployees', { includeInactive: true, search: this.search, department: this.dept, boardingPlace: this.boardingPlace }),
       API.call('listShifts', { includeInactive: false }),
       API.call('listDepartments'),
       API.call('listDesignations'),
-      API.call('getBoardingPlaces'),
+      API.call('listBoardingPlaces'),
       API.call('getUnmappedDeviceUsers'),
       API.call('getSettings')
     ]);
+    const boardingPlaces = boardingPlaceItems.map((b) => b.name);
     const shiftMap = new Map(shifts.map((s) => [s.id, s]));
     const cur = App.company.currencySymbol;
     const deptNames = deptItems.map((d) => d.name);
@@ -117,6 +118,7 @@ App.registerView('employees', {
             <button class="btn btn-sm btn-outline-secondary" id="btn-import-emp-csv" title="Bulk import CSV"><i class="bi bi-upload me-1"></i> Import CSV</button>
             <button class="btn btn-sm btn-outline-secondary" id="btn-manage-depts"><i class="bi bi-diagram-3 me-1"></i> Departments</button>
             <button class="btn btn-sm btn-outline-secondary" id="btn-manage-desigs"><i class="bi bi-person-badge me-1"></i> Designations</button>
+            <button class="btn btn-sm btn-outline-secondary" id="btn-manage-boarding"><i class="bi bi-bus-front me-1"></i> Boarding Places</button>
             <button class="btn btn-sm btn-outline-success" id="btn-go-salary-sheet" title="View monthly salary sheet"><i class="bi bi-cash-stack me-1"></i> Month Salary</button>
             <button class="btn btn-sm btn-primary" id="btn-add-emp"><i class="bi bi-plus-lg me-1"></i> Add Employee</button>
           </div>
@@ -228,14 +230,16 @@ App.registerView('employees', {
     if (deptBtn) deptBtn.addEventListener('click', () => this.openMasterModal('department', container));
     const desigBtn = container.querySelector('#btn-manage-desigs');
     if (desigBtn) desigBtn.addEventListener('click', () => this.openMasterModal('designation', container));
+    const bpBtn = container.querySelector('#btn-manage-boarding');
+    if (bpBtn) bpBtn.addEventListener('click', () => this.openMasterModal('boarding_place', container));
     const salBtn = container.querySelector('#btn-go-salary-sheet');
     if (salBtn) salBtn.addEventListener('click', () => App.navigate('payroll'));
     const addBtn = container.querySelector('#btn-add-emp');
-    if (addBtn) addBtn.addEventListener('click', () => this.openModal(null, shifts, deptItems, desigItems, settings, container, boardingPlaces, employees));
+    if (addBtn) addBtn.addEventListener('click', () => this.openModal(null, shifts, deptItems, desigItems, settings, container, boardingPlaceItems, employees));
 
     const openSafeProfile = async (empId) => {
       try {
-        await this.openProfileModal(empId, shifts, deptItems, desigItems, settings, container);
+        await this.openProfileModal(empId, shifts, deptItems, desigItems, settings, container, boardingPlaceItems, employees);
       } catch (err) {
         UI.toast(err.message, 'danger');
       }
@@ -252,7 +256,7 @@ App.registerView('employees', {
       btn.addEventListener('click', (ev) => {
         ev.stopPropagation();
         const emp = employees.find((x) => x.id === Number(btn.getAttribute('data-edit')));
-        if (emp) this.openModal(emp, shifts, deptItems, desigItems, settings, container, boardingPlaces, employees);
+        if (emp) this.openModal(emp, shifts, deptItems, desigItems, settings, container, boardingPlaceItems, employees);
       });
     });
 
@@ -268,7 +272,7 @@ App.registerView('employees', {
     });
   },
 
-  async openProfileModal(employeeId, shifts, deptItems, desigItems, settings, container) {
+  async openProfileModal(employeeId, shifts, deptItems, desigItems, settings, container, boardingPlaceItems = [], allEmployees = []) {
     const data = await API.call('getEmployeeProfile', employeeId);
     const { employee: e, stats, shiftHistory, attendanceHistory, leaves, gatePasses, payrollHistory, auditLogs } = data;
     const cur = App.company.currencySymbol;
@@ -500,7 +504,7 @@ App.registerView('employees', {
     const editBtn = modalEl.querySelector('#prof-edit-btn');
     if (editBtn) {
       editBtn.addEventListener('click', () => {
-        this.openModal(e, shifts, deptItems, desigItems, settings, container);
+        this.openModal(e, shifts, deptItems, desigItems, settings, container, boardingPlaceItems, allEmployees);
       });
     }
 
@@ -515,10 +519,22 @@ App.registerView('employees', {
   },
 
   async openMasterModal(kind, container) {
-    const isDept = kind === 'department';
-    const title = isDept ? 'Manage Departments' : 'Manage Designations';
-    const placeholder = isDept ? 'e.g. Quality Control' : 'e.g. Machine Operator';
-    const items = await API.call(isDept ? 'listDepartments' : 'listDesignations');
+    const cfgMap = {
+      department: {
+        title: 'Manage Departments', label: 'Department', placeholder: 'e.g. Quality Control',
+        listApi: 'listDepartments', addApi: 'addDepartment', delApi: 'deleteDepartment'
+      },
+      designation: {
+        title: 'Manage Designations', label: 'Designation', placeholder: 'e.g. Machine Operator',
+        listApi: 'listDesignations', addApi: 'addDesignation', delApi: 'deleteDesignation'
+      },
+      boarding_place: {
+        title: 'Manage Boarding Places', label: 'Boarding Place', placeholder: 'e.g. Guindy / Tambaram / Own Transport',
+        listApi: 'listBoardingPlaces', addApi: 'addBoardingPlace', delApi: 'deleteBoardingPlace'
+      }
+    };
+    const cfg = cfgMap[kind] || cfgMap.department;
+    const items = await API.call(cfg.listApi);
 
     const rowsHtml = items.map((item) => `
       <tr>
@@ -534,8 +550,8 @@ App.registerView('employees', {
 
     const bodyHtml = `
       <form id="master-add-form" class="input-group input-group-sm mb-3">
-        <input type="text" class="form-control" id="master-new-name" placeholder="${UI.esc(placeholder)}" required />
-        <button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg me-1"></i> Add ${isDept ? 'Department' : 'Designation'}</button>
+        <input type="text" class="form-control" id="master-new-name" placeholder="${UI.esc(cfg.placeholder)}" required />
+        <button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg me-1"></i> Add ${UI.esc(cfg.label)}</button>
       </form>
       <div class="table-responsive border rounded" style="max-height: 300px; overflow-y: auto;">
         <table class="table table-modern">
@@ -546,7 +562,7 @@ App.registerView('employees', {
     `;
 
     const modalEl = UI.showModal({
-      title,
+      title: cfg.title,
       size: 'modal-md',
       bodyHtml,
       footerHtml: `<button class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Done</button>`
@@ -557,8 +573,8 @@ App.registerView('employees', {
       const name = modalEl.querySelector('#master-new-name').value.trim();
       if (!name) return;
       try {
-        await API.call(isDept ? 'addDepartment' : 'addDesignation', name);
-        UI.toast(`${isDept ? 'Department' : 'Designation'} "${name}" added.`);
+        await API.call(cfg.addApi, name);
+        UI.toast(`${cfg.label} "${name}" added.`);
         await this.render(container);
         this.openMasterModal(kind, container);
       } catch (err) { UI.toast(err.message, 'danger'); }
@@ -567,8 +583,8 @@ App.registerView('employees', {
     modalEl.querySelectorAll('[data-del-master]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         try {
-          await API.call(isDept ? 'deleteDepartment' : 'deleteDesignation', Number(btn.getAttribute('data-del-master')));
-          UI.toast(`${isDept ? 'Department' : 'Designation'} deleted.`);
+          await API.call(cfg.delApi, Number(btn.getAttribute('data-del-master')));
+          UI.toast(`${cfg.label} deleted.`);
           await this.render(container);
           this.openMasterModal(kind, container);
         } catch (err) { UI.toast(err.message, 'danger'); }
@@ -586,7 +602,7 @@ App.registerView('employees', {
     )).join('');
   },
 
-  openModal(emp, shifts, deptItems, desigItems, settings, container, boardingPlaces = [], allEmployees = []) {
+  openModal(emp, shifts, deptItems, desigItems, settings, container, boardingPlaceItems = [], allEmployees = []) {
     const e = emp || {
       emp_code: '', device_user_id: '', full_name: '', gender: '', dob: '',
       employment_type: 'Permanent',
@@ -718,8 +734,18 @@ App.registerView('employees', {
               <div class="col-12"><label class="form-label">Residential Address</label><input class="form-control" name="address" value="${UI.esc(e.address || '')}" placeholder="Door no, street, area, city, pincode" /></div>
               <div class="col-md-6">
                 <label class="form-label"><i class="bi bi-geo-alt me-1 text-primary"></i>Boarding Place (Stop)</label>
-                <input class="form-control" name="boarding_place" list="dl-boarding-places" value="${UI.esc(e.boarding_place || '')}" placeholder="e.g. Guindy / Tambaram / Own Transport" />
-                <datalist id="dl-boarding-places">${boardingPlaces.map((b) => `<option value="${UI.esc(b)}"></option>`).join('')}</datalist>
+                <div class="input-group">
+                  <select class="form-select" name="boarding_place" id="emp-bp-select">
+                    <option value="" ${!e.boarding_place ? 'selected' : ''}>Select Boarding Place</option>
+                    ${this.buildOptions(boardingPlaceItems, e.boarding_place)}
+                  </select>
+                  <button type="button" class="btn btn-outline-primary" id="btn-quick-add-bp" title="Add boarding place"><i class="bi bi-plus-lg"></i></button>
+                </div>
+                <div class="input-group mt-2 d-none" id="quick-bp-box">
+                  <input type="text" class="form-control" id="quick-bp-input" placeholder="New boarding place name" />
+                  <button type="button" class="btn btn-success" id="quick-bp-save"><i class="bi bi-check-lg"></i></button>
+                  <button type="button" class="btn btn-outline-secondary" id="quick-bp-cancel"><i class="bi bi-x-lg"></i></button>
+                </div>
               </div>
               <div class="col-md-6">
                 <label class="form-label"><i class="bi bi-bus-front me-1 text-primary"></i>Bus No / Route</label>
@@ -764,13 +790,30 @@ App.registerView('employees', {
     });
 
     const bindInlineAdd = (kind) => {
-      const isDept = kind === 'department';
-      const toggleBtn = document.getElementById(isDept ? 'btn-quick-add-dept' : 'btn-quick-add-desig');
-      const box = document.getElementById(isDept ? 'quick-dept-box' : 'quick-desig-box');
-      const input = document.getElementById(isDept ? 'quick-dept-input' : 'quick-desig-input');
-      const saveBtn = document.getElementById(isDept ? 'quick-dept-save' : 'quick-desig-save');
-      const cancelBtn = document.getElementById(isDept ? 'quick-dept-cancel' : 'quick-desig-cancel');
-      const selectEl = document.getElementById(isDept ? 'emp-dept-select' : 'emp-desig-select');
+      const cfgMap = {
+        department: {
+          label: 'Department', addApi: 'addDepartment', list: deptItems,
+          toggleId: 'btn-quick-add-dept', boxId: 'quick-dept-box', inputId: 'quick-dept-input',
+          saveId: 'quick-dept-save', cancelId: 'quick-dept-cancel', selectId: 'emp-dept-select'
+        },
+        designation: {
+          label: 'Designation', addApi: 'addDesignation', list: desigItems,
+          toggleId: 'btn-quick-add-desig', boxId: 'quick-desig-box', inputId: 'quick-desig-input',
+          saveId: 'quick-desig-save', cancelId: 'quick-desig-cancel', selectId: 'emp-desig-select'
+        },
+        boarding_place: {
+          label: 'Boarding Place', addApi: 'addBoardingPlace', list: boardingPlaceItems,
+          toggleId: 'btn-quick-add-bp', boxId: 'quick-bp-box', inputId: 'quick-bp-input',
+          saveId: 'quick-bp-save', cancelId: 'quick-bp-cancel', selectId: 'emp-bp-select'
+        }
+      };
+      const cfg = cfgMap[kind];
+      const toggleBtn = document.getElementById(cfg.toggleId);
+      const box = document.getElementById(cfg.boxId);
+      const input = document.getElementById(cfg.inputId);
+      const saveBtn = document.getElementById(cfg.saveId);
+      const cancelBtn = document.getElementById(cfg.cancelId);
+      const selectEl = document.getElementById(cfg.selectId);
 
       const closeBox = () => {
         box.classList.add('d-none');
@@ -785,14 +828,14 @@ App.registerView('employees', {
         }
         saveBtn.disabled = true;
         try {
-          const added = await API.call(isDept ? 'addDepartment' : 'addDesignation', name);
+          const added = await API.call(cfg.addApi, name);
           const opt = document.createElement('option');
           opt.value = added.name;
           opt.textContent = added.name;
           opt.selected = true;
           selectEl.appendChild(opt);
-          (isDept ? deptItems : desigItems).push(added);
-          UI.toast(`${isDept ? 'Department' : 'Designation'} "${added.name}" added.`);
+          cfg.list.push(added);
+          UI.toast(`${cfg.label} "${added.name}" added.`);
           closeBox();
         } catch (err) {
           UI.toast(err.message, 'danger');
@@ -815,6 +858,7 @@ App.registerView('employees', {
 
     bindInlineAdd('department');
     bindInlineAdd('designation');
+    bindInlineAdd('boarding_place');
 
     const shiftSel = document.getElementById('emp-shift-select');
     const typeSel = document.getElementById('emp-salary-type');

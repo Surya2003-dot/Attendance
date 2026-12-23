@@ -62,12 +62,50 @@ class EmployeeService {
 
   getBoardingPlaces() {
     const rows = this.dbManager.getDb().prepare(`
+      SELECT name FROM boarding_places
+      UNION
       SELECT DISTINCT TRIM(boarding_place) AS name
       FROM employees
       WHERE boarding_place IS NOT NULL AND TRIM(boarding_place) <> ''
       ORDER BY name COLLATE NOCASE ASC
     `).all();
     return rows.map((r) => r.name);
+  }
+
+  listBoardingPlaces() {
+    return this.dbManager.getDb().prepare(`
+      SELECT b.id, b.name,
+             (SELECT COUNT(*) FROM employees e WHERE TRIM(e.boarding_place) = b.name COLLATE NOCASE) AS emp_count
+      FROM boarding_places b
+      ORDER BY b.name COLLATE NOCASE ASC
+    `).all();
+  }
+
+  addBoardingPlace(name) {
+    const clean = String(name || '').trim();
+    if (!clean) throw new Error('Boarding place name is required.');
+    const db = this.dbManager.getDb();
+    try {
+      const info = db.prepare('INSERT INTO boarding_places (name) VALUES (?)').run(clean);
+      return { id: Number(info.lastInsertRowid), name: clean, emp_count: 0 };
+    } catch (err) {
+      if (String(err.message).includes('UNIQUE constraint')) {
+        throw new Error(`Boarding place "${clean}" already exists.`);
+      }
+      throw err;
+    }
+  }
+
+  deleteBoardingPlace(id) {
+    const db = this.dbManager.getDb();
+    const row = db.prepare('SELECT id, name FROM boarding_places WHERE id = ?').get(Number(id));
+    if (!row) throw new Error('Boarding place not found.');
+    const used = db.prepare('SELECT COUNT(*) AS cnt FROM employees WHERE TRIM(boarding_place) = ? COLLATE NOCASE').get(row.name).cnt;
+    if (used > 0) {
+      throw new Error(`Cannot delete "${row.name}": ${used} employee(s) are assigned to it.`);
+    }
+    db.prepare('DELETE FROM boarding_places WHERE id = ?').run(row.id);
+    return { deleted: true };
   }
 
   listDepartments() {
@@ -201,9 +239,13 @@ class EmployeeService {
     const deptName = String(data.department || 'General').trim() || 'General';
     const desigName = String(data.designation || 'Staff').trim() || 'Staff';
 
-    // Ensure saved department & designation exist in master tables
+    // Ensure saved department, designation & boarding place exist in master tables
     db.prepare('INSERT OR IGNORE INTO departments (name) VALUES (?)').run(deptName);
     db.prepare('INSERT OR IGNORE INTO designations (name) VALUES (?)').run(desigName);
+    const boardingClean = String(data.boarding_place || '').trim();
+    if (boardingClean) {
+      db.prepare('INSERT OR IGNORE INTO boarding_places (name) VALUES (?)').run(boardingClean);
+    }
 
     const allowedTypes = new Set(['Permanent', 'Contract', 'Trainee', 'Daily Wage', 'Staff']);
     const empTypeRaw = String(data.employment_type || 'Permanent').trim();

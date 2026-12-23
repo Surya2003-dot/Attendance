@@ -529,6 +529,8 @@ class AttendanceService {
     ).get(workDate).cnt;
 
     const boardingPlaces = db.prepare(`
+      SELECT name FROM boarding_places
+      UNION
       SELECT DISTINCT TRIM(boarding_place) AS name
       FROM employees
       WHERE boarding_place IS NOT NULL AND TRIM(boarding_place) <> ''

@@ -171,6 +171,10 @@ class DatabaseManager {
       const existingDesigs = this.db.prepare("SELECT DISTINCT designation FROM employees WHERE designation IS NOT NULL AND designation <> ''").all();
       for (const r of existingDesigs) insertDesig.run(r.designation);
 
+      const insertBp = this.db.prepare('INSERT OR IGNORE INTO boarding_places (name) VALUES (?)');
+      const existingBps = this.db.prepare("SELECT DISTINCT TRIM(boarding_place) AS name FROM employees WHERE boarding_place IS NOT NULL AND TRIM(boarding_place) <> ''").all();
+      for (const r of existingBps) insertBp.run(r.name);
+
       // Backfill initial shift history for existing employees without history rows
       const empsWithoutHist = this.db.prepare(`
         SELECT e.id, e.shift_id, e.joining_date, s.name AS shift_name, s.start_time, s.end_time
@@ -208,6 +212,10 @@ class DatabaseManager {
         const [bp, bus] = demoRoutes[(num - 1) % demoRoutes.length];
         updBp.run(bp, bus, emp.id);
       }
+
+      // Sync boarding_places master table after backfill
+      const allBps = this.db.prepare("SELECT DISTINCT TRIM(boarding_place) AS name FROM employees WHERE boarding_place IS NOT NULL AND TRIM(boarding_place) <> ''").all();
+      for (const r of allBps) insertBp.run(r.name);
     });
     seedMastersTx();
   }
