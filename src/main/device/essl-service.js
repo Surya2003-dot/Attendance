@@ -73,6 +73,109 @@ class EsslService {
     this.settingsService = settingsService;
     this.attendanceService = attendanceService;
     this.isSyncing = false;
+    this.testZk = null;
+    this.testTimer = null;
+  }
+
+  lookupEmployeeByDeviceId(deviceUserId) {
+    const uid = String(deviceUserId || '').trim();
+    if (!uid) return null;
+    return this.dbManager.getDb().prepare(`
+      SELECT e.id, e.emp_code, e.device_user_id, e.full_name, e.gender,
+             e.employment_type, e.department, e.designation, e.phone,
+             e.boarding_place, e.bus_no, e.salary_type, e.is_active,
+             s.name AS shift_name, s.start_time AS shift_start, s.end_time AS shift_end
+      FROM employees e
+      LEFT JOIN shifts s ON s.id = e.shift_id
+      WHERE e.device_user_id = ?
+      LIMIT 1
+    `).get(uid) || null;
+  }
+
+  buildFingerTestPayload(deviceUserId, punchTimeDate = new Date(), { mock = false } = {}) {
+    const uid = String(deviceUserId || '').trim();
+    const dt = (punchTimeDate instanceof Date && !Number.isNaN(punchTimeDate.getTime()))
+      ? punchTimeDate
+      : new Date();
+    const employee = this.lookupEmployeeByDeviceId(uid);
+    return {
+      ok: true,
+      device_user_id: uid,
+      punch_time: formatDateTime(dt),
+      mock: Boolean(mock),
+      matched: Boolean(employee),
+      employee: employee || null
+    };
+  }
+
+  /**
+   * Start a read-only live fingerprint test listener on the eSSL device.
+   * NEVER saves punches to SQLite, NEVER marks attendance, NEVER clears device logs.
+   */
+  async startFingerprintTest(onEvent = () => {}) {
+    await this.stopFingerprintTest();
+    const config = this.settingsService.getDeviceConfig();
+
+    if (config.mockMode) {
+      return {
+        ok: true,
+        mock: true,
+        message: 'Mock Device Mode is ON. Pick any employee (or an unmapped ID) below to simulate a fingerprint scan — attendance will NOT be marked.'
+      };
+    }
+
+    if (this.isSyncing) {
+      throw new Error('Attendance sync is currently running. Wait a moment and try again.');
+    }
+
+    let zk = null;
+    try {
+      zk = await this.connectClient(config);
+      if (zk.connectionType !== 'tcp' || !zk.zklibTcp || !zk.zklibTcp.socket) {
+        try { await zk.disconnect(); } catch (_e) { /* ignore */ }
+        throw new Error('Live fingerprint test requires a TCP connection on port 4370.');
+      }
+
+      this.testZk = zk;
+
+      // Auto-stop after 2 minutes so sockets are never left open accidentally
+      this.testTimer = setTimeout(() => {
+        this.stopFingerprintTest().catch(() => {});
+      }, 120000);
+
+      await zk.zklibTcp.getRealTimeLogs((raw) => {
+        if (!raw || raw.userId == null) return;
+        const payload = this.buildFingerTestPayload(raw.userId, raw.attTime, { mock: false });
+        try { onEvent(payload); } catch (_e) { /* ignore */ }
+      });
+
+      return {
+        ok: true,
+        mock: false,
+        ip: config.ip,
+        port: config.port,
+        message: `Listening on ${config.ip}:${config.port}. Ask the employee to scan their finger now (test only — attendance is NOT marked).`
+      };
+    } catch (err) {
+      this.testZk = null;
+      if (zk) {
+        try { await zk.disconnect(); } catch (_e) { /* ignore */ }
+      }
+      throw new Error(this.formatDeviceError(err));
+    }
+  }
+
+  async stopFingerprintTest() {
+    if (this.testTimer) {
+      clearTimeout(this.testTimer);
+      this.testTimer = null;
+    }
+    const zk = this.testZk;
+    this.testZk = null;
+    if (zk) {
+      try { await zk.disconnect(); } catch (_e) { /* ignore */ }
+    }
+    return { stopped: true };
   }
 
   getLibraryInfo() {
@@ -300,6 +403,7 @@ class EsslService {
     }
 
     this.isSyncing = true;
+    await this.stopFingerprintTest();
     const startedAt = formatDateTime(new Date());
     const config = this.settingsService.getDeviceConfig();
 

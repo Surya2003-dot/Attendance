@@ -375,6 +375,31 @@ function registerIpcHandlers({
     return esslService.importFromFile(samplePath, user.id);
   });
 
+  handle('device:startFingerTest', () => {
+    authManager.requireAuth();
+    return esslService.startFingerprintTest((payload) => {
+      const win = getMainWindow();
+      if (win && !win.isDestroyed()) {
+        win.webContents.send('device:finger-test-event', payload);
+      }
+    });
+  });
+
+  handle('device:stopFingerTest', () => {
+    authManager.requireAuth();
+    return esslService.stopFingerprintTest();
+  });
+
+  handle('device:simulateFingerTest', ({ deviceUserId }) => {
+    authManager.requireAuth();
+    const payload = esslService.buildFingerTestPayload(deviceUserId, new Date(), { mock: true });
+    const win = getMainWindow();
+    if (win && !win.isDestroyed()) {
+      win.webContents.send('device:finger-test-event', payload);
+    }
+    return payload;
+  });
+
   // ---- Payroll ----
   handle('payroll:runs', () => {
     authManager.requireAuth();

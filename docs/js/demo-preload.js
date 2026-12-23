@@ -419,6 +419,22 @@
     },
     importAttendanceFile: () => ok({ canceled: true }),
     importSampleFile: () => ok({ totalRead: 12, inserted: 0, duplicates: 12, unmapped: 0, message: 'Sample file previewed (no duplicate punches inserted).' }),
+    startFingerprintTest: () => ok({
+      ok: true,
+      mock: true,
+      message: 'Browser Demo Simulator active. Pick any employee (or ID 999) below to simulate a fingerprint scan — attendance is NOT marked.'
+    }),
+    stopFingerprintTest: () => ok({ stopped: true }),
+    simulateFingerprintTest: (deviceUserId) => {
+      const uid = String(deviceUserId || '').trim();
+      const emp = state.employees.find((e) => String(e.device_user_id || '') === uid) || null;
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const ts = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      const payload = { ok: true, device_user_id: uid, punch_time: ts, mock: true, matched: Boolean(emp), employee: emp };
+      (window.__scFingerListeners || []).forEach((fn) => { try { fn(payload); } catch (_e) { /* ignore */ } });
+      return ok(payload);
+    },
 
     // Payroll
     listPayrollRuns: () => ok(Object.values(state.payrollRuns).map((p) => p.run).filter(Boolean)),
@@ -513,6 +529,13 @@
     backupDatabase: () => fail('SQLite backup (.db) is only available in the Windows desktop app.'),
     restoreDatabase: () => fail('SQLite restore (.db) is only available in the Windows desktop app.'),
 
-    onAutoSyncCompleted: () => () => {}
+    onAutoSyncCompleted: () => () => {},
+    onFingerprintTestEvent: (cb) => {
+      window.__scFingerListeners = window.__scFingerListeners || [];
+      window.__scFingerListeners.push(cb);
+      return () => {
+        window.__scFingerListeners = (window.__scFingerListeners || []).filter((fn) => fn !== cb);
+      };
+    }
   });
 })();

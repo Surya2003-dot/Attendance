@@ -68,6 +68,9 @@ const api = {
   syncDevice: () => ipcRenderer.invoke('device:sync'),
   importAttendanceFile: () => ipcRenderer.invoke('device:importFile'),
   importSampleFile: () => ipcRenderer.invoke('device:importSample'),
+  startFingerprintTest: () => ipcRenderer.invoke('device:startFingerTest'),
+  stopFingerprintTest: () => ipcRenderer.invoke('device:stopFingerTest'),
+  simulateFingerprintTest: (deviceUserId) => ipcRenderer.invoke('device:simulateFingerTest', { deviceUserId }),
 
   // Payroll
   listPayrollRuns: () => ipcRenderer.invoke('payroll:runs'),
@@ -97,6 +100,11 @@ const api = {
     const listener = (_event, payload) => callback(payload);
     ipcRenderer.on('device:auto-sync-result', listener);
     return () => ipcRenderer.removeListener('device:auto-sync-result', listener);
+  },
+  onFingerprintTestEvent: (callback) => {
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on('device:finger-test-event', listener);
+    return () => ipcRenderer.removeListener('device:finger-test-event', listener);
   }
 };
 
