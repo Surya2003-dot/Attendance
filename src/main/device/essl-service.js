@@ -317,6 +317,9 @@ class EsslService {
           // Read attendance logs ONLY — never call clearAttendanceLog()
           const result = await zk.getAttendances();
           const logs = result && Array.isArray(result.data) ? result.data : [];
+          if (result && result.err && logs.length === 0) {
+            throw result.err;
+          }
 
           normalized = logs
             .filter((item) => item && item.deviceUserId != null && item.recordTime)

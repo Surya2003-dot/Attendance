@@ -167,7 +167,27 @@ function registerIpcHandlers({
 
   handle('employees:save', (data) => {
     const user = authManager.requireRole(['admin']);
-    return employeeService.save(data, user.id);
+    const saved = employeeService.save(data, user.id);
+    if (saved && saved.device_user_id) {
+      const db = dbManager.getDb();
+      const dates = db.prepare(`
+        SELECT DISTINCT substr(punch_time, 1, 10) AS d
+        FROM raw_punches
+        WHERE employee_id = ? AND is_deleted = 0
+      `).all(saved.id).map((r) => r.d);
+      const { addDays } = require('../services/attendance-engine');
+      const touched = new Set();
+      for (const d of dates) {
+        touched.add(d);
+        touched.add(addDays(d, -1));
+      }
+      for (const d of [...touched].sort()) {
+        if (!attendanceService.isMonthLocked(d.slice(0, 7))) {
+          attendanceService.recomputeDate(d, saved.id);
+        }
+      }
+    }
+    return saved;
   });
 
   handle('employees:profile', ({ id }) => {
