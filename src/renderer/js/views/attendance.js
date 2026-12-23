@@ -4,12 +4,14 @@ App.registerView('attendance', {
   title: 'Attendance',
   date: UI.today(),
   dept: 'all',
+  boardingPlace: 'all',
   onlyMissing: false,
 
   async render(container) {
-    const [rows, depts] = await Promise.all([
-      API.call('getDailyAttendance', { date: this.date, department: this.dept, onlyMissing: this.onlyMissing }),
-      API.call('getDepartments')
+    const [rows, depts, boardingPlaces] = await Promise.all([
+      API.call('getDailyAttendance', { date: this.date, department: this.dept, boardingPlace: this.boardingPlace, onlyMissing: this.onlyMissing }),
+      API.call('getDepartments'),
+      API.call('getBoardingPlaces')
     ]);
 
     const tableRows = rows.map((r) => {
@@ -26,6 +28,7 @@ App.registerView('attendance', {
           <td>
             <div class="fw-semibold">${UI.esc(r.full_name)}</div>
             <div class="small text-muted">${UI.esc(r.department)} &bull; ${UI.esc(r.shift_name || '-')}${r.shift_is_overnight ? ' (Night)' : ''}</div>
+            ${(r.boarding_place || r.bus_no) ? `<div class="small text-primary"><i class="bi bi-bus-front me-1"></i>${UI.esc(r.boarding_place || '-')}${r.bus_no ? ` (${UI.esc(r.bus_no)})` : ''}</div>` : ''}
           </td>
           <td class="text-nowrap">${UI.esc(UI.fmtTimeShort(r.first_in))}</td>
           <td class="text-nowrap">${UI.esc(UI.fmtTimeShort(r.last_out))}</td>
@@ -48,9 +51,14 @@ App.registerView('attendance', {
       <div class="section-header">
         <div class="d-flex gap-2 flex-wrap align-items-center">
           <input type="date" class="form-control form-control-sm" id="att-date" value="${UI.esc(this.date)}" />
-          <select class="form-select form-select-sm" id="att-dept" style="width:170px;">
+          <select class="form-select form-select-sm" id="att-dept" style="width:165px;">
             <option value="all">All Departments</option>
             ${depts.map((d) => `<option value="${UI.esc(d)}" ${this.dept === d ? 'selected' : ''}>${UI.esc(d)}</option>`).join('')}
+          </select>
+          <select class="form-select form-select-sm" id="att-bp" style="width:180px;">
+            <option value="all">All Boarding Points</option>
+            ${boardingPlaces.map((b) => `<option value="${UI.esc(b)}" ${this.boardingPlace === b ? 'selected' : ''}>${UI.esc(b)}</option>`).join('')}
+            <option value="__none__" ${this.boardingPlace === '__none__' ? 'selected' : ''}>Not Assigned</option>
           </select>
           <div class="form-check ms-1">
             <input class="form-check-input" type="checkbox" id="att-missing" ${this.onlyMissing ? 'checked' : ''} />
@@ -93,6 +101,10 @@ App.registerView('attendance', {
     });
     container.querySelector('#att-dept').addEventListener('change', (e) => {
       this.dept = e.target.value;
+      this.render(container);
+    });
+    container.querySelector('#att-bp').addEventListener('change', (e) => {
+      this.boardingPlace = e.target.value;
       this.render(container);
     });
     container.querySelector('#att-missing').addEventListener('change', (e) => {

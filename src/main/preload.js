@@ -18,6 +18,7 @@ const api = {
   // Employees
   listEmployees: (opts) => ipcRenderer.invoke('employees:list', opts),
   getDepartments: () => ipcRenderer.invoke('employees:departments'),
+  getBoardingPlaces: () => ipcRenderer.invoke('employees:boardingPlaces'),
   listDepartments: () => ipcRenderer.invoke('departments:list'),
   addDepartment: (name) => ipcRenderer.invoke('departments:add', { name }),
   deleteDepartment: (id) => ipcRenderer.invoke('departments:delete', { id }),

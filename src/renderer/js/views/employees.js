@@ -4,6 +4,7 @@ App.registerView('employees', {
   title: 'Employees',
   search: '',
   dept: 'all',
+  boardingPlace: 'all',
   selectedIds: new Set(),
 
   formatOrdinal(day) {
@@ -39,11 +40,12 @@ App.registerView('employees', {
   },
 
   async render(container) {
-    const [employees, shifts, deptItems, desigItems, unmapped, settings] = await Promise.all([
-      API.call('listEmployees', { includeInactive: true, search: this.search, department: this.dept }),
+    const [employees, shifts, deptItems, desigItems, boardingPlaces, unmapped, settings] = await Promise.all([
+      API.call('listEmployees', { includeInactive: true, search: this.search, department: this.dept, boardingPlace: this.boardingPlace }),
       API.call('listShifts', { includeInactive: false }),
       API.call('listDepartments'),
       API.call('listDesignations'),
+      API.call('getBoardingPlaces'),
       API.call('getUnmappedDeviceUsers'),
       API.call('getSettings')
     ]);
@@ -71,6 +73,7 @@ App.registerView('employees', {
         <td>
           <button type="button" class="emp-name-link" data-profile="${e.id}" title="View full details &amp; history">${UI.esc(e.full_name)}</button>
           <div class="small text-muted">${UI.esc(e.designation)}${e.gender ? ` &bull; ${UI.esc(e.gender)}` : ''}</div>
+          ${(e.boarding_place || e.bus_no) ? `<div class="small text-primary"><i class="bi bi-bus-front me-1"></i>${UI.esc(e.boarding_place || '-')}${e.bus_no ? ` (${UI.esc(e.bus_no)})` : ''}</div>` : ''}
         </td>
         <td>${UI.esc(e.department)}</td>
         <td>${UI.esc(e.shift_name || '-')}${e.shift_is_overnight ? ' <span class="badge bg-dark-subtle text-dark">Night</span>' : ''}</td>
@@ -99,9 +102,14 @@ App.registerView('employees', {
       <div class="section-header">
         <div class="d-flex gap-2 flex-wrap">
           <input type="text" class="form-control form-control-sm" id="emp-search" style="width:220px;" placeholder="Search name, ID, device ID..." value="${UI.esc(this.search)}" />
-          <select class="form-select form-select-sm" id="emp-dept" style="width:170px;">
+          <select class="form-select form-select-sm" id="emp-dept" style="width:160px;">
             <option value="all">All Departments</option>
             ${deptNames.map((d) => `<option value="${UI.esc(d)}" ${this.dept === d ? 'selected' : ''}>${UI.esc(d)}</option>`).join('')}
+          </select>
+          <select class="form-select form-select-sm" id="emp-bp" style="width:180px;">
+            <option value="all">All Boarding Points</option>
+            ${boardingPlaces.map((b) => `<option value="${UI.esc(b)}" ${this.boardingPlace === b ? 'selected' : ''}>${UI.esc(b)}</option>`).join('')}
+            <option value="__none__" ${this.boardingPlace === '__none__' ? 'selected' : ''}>Not Assigned</option>
           </select>
         </div>
         ${App.isAdmin() ? `
@@ -167,6 +175,10 @@ App.registerView('employees', {
       this.dept = e.target.value;
       this.render(container);
     });
+    container.querySelector('#emp-bp').addEventListener('change', (e) => {
+      this.boardingPlace = e.target.value;
+      this.render(container);
+    });
 
     const selectAll = container.querySelector('#emp-select-all');
     if (selectAll) {
@@ -219,7 +231,7 @@ App.registerView('employees', {
     const salBtn = container.querySelector('#btn-go-salary-sheet');
     if (salBtn) salBtn.addEventListener('click', () => App.navigate('payroll'));
     const addBtn = container.querySelector('#btn-add-emp');
-    if (addBtn) addBtn.addEventListener('click', () => this.openModal(null, shifts, deptItems, desigItems, settings, container));
+    if (addBtn) addBtn.addEventListener('click', () => this.openModal(null, shifts, deptItems, desigItems, settings, container, boardingPlaces, employees));
 
     const openSafeProfile = async (empId) => {
       try {
@@ -240,7 +252,7 @@ App.registerView('employees', {
       btn.addEventListener('click', (ev) => {
         ev.stopPropagation();
         const emp = employees.find((x) => x.id === Number(btn.getAttribute('data-edit')));
-        if (emp) this.openModal(emp, shifts, deptItems, desigItems, settings, container);
+        if (emp) this.openModal(emp, shifts, deptItems, desigItems, settings, container, boardingPlaces, employees);
       });
     });
 
@@ -389,6 +401,7 @@ App.registerView('employees', {
                     <tr><td class="fw-semibold">Date of Birth</td><td>${UI.esc(e.dob || '-')}</td></tr>
                     <tr><td class="fw-semibold">Phone / Email</td><td>${UI.esc(e.phone || '-')} / ${UI.esc(e.email || '-')}</td></tr>
                     <tr><td class="fw-semibold">Address</td><td>${UI.esc(e.address || '-')}</td></tr>
+                    <tr><td class="fw-semibold">Boarding Place / Bus</td><td>${UI.esc(e.boarding_place || '-')} ${e.bus_no ? `<span class="badge bg-primary-subtle text-primary ms-1">${UI.esc(e.bus_no)}</span>` : ''}</td></tr>
                     <tr><td class="fw-semibold">Emergency Contact</td><td>${UI.esc(e.emergency_contact_name || '-')} ${e.emergency_contact_phone ? `(${UI.esc(e.emergency_contact_phone)})` : ''}</td></tr>
                     <tr><td class="fw-semibold">Salary Date</td><td>${UI.esc(paydayText)}</td></tr>
                     <tr><td class="fw-semibold">Shift Allowance</td><td>${UI.fmtMoney(e.shift_allowance_per_day || 0, cur)} / day</td></tr>
@@ -573,13 +586,13 @@ App.registerView('employees', {
     )).join('');
   },
 
-  openModal(emp, shifts, deptItems, desigItems, settings, container) {
+  openModal(emp, shifts, deptItems, desigItems, settings, container, boardingPlaces = [], allEmployees = []) {
     const e = emp || {
       emp_code: '', device_user_id: '', full_name: '', gender: '', dob: '',
       employment_type: 'Permanent',
       department: deptItems[0] ? deptItems[0].name : 'General',
       designation: desigItems[0] ? desigItems[0].name : 'Staff',
-      phone: '', email: '', address: '',
+      phone: '', email: '', address: '', boarding_place: '', bus_no: '',
       emergency_contact_name: '', emergency_contact_phone: '',
       joining_date: UI.today(), salary_date: 5, exit_date: '', exit_reason: '',
       shift_id: shifts[0] ? shifts[0].id : '', salary_type: 'monthly', salary_rate: 0,
@@ -587,6 +600,7 @@ App.registerView('employees', {
       uan_number: '', esic_number: '', pan_number: '', aadhaar_last4: '',
       pf_applicable: 1, esi_applicable: 1, pt_applicable: 1, is_active: 1
     };
+    const busNos = [...new Set((allEmployees || []).map((x) => (x.bus_no || '').trim()).filter(Boolean))].sort();
     const cur = App.company.currencySymbol;
     const otMult = Number(settings.overtime_multiplier || 1.5);
     let lastMonthlyInput = e.salary_type === 'monthly' ? (Number(e.salary_rate) || 0) : 0;
@@ -595,7 +609,7 @@ App.registerView('employees', {
       <form id="emp-form" class="emp-modal-form">
         <ul class="nav nav-tabs mb-4" role="tablist">
           <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-basic" type="button"><i class="bi bi-person-vcard me-2"></i>Basic &amp; Salary</button></li>
-          <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-bank" type="button"><i class="bi bi-bank me-2"></i>Bank &amp; Contact</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-bank" type="button"><i class="bi bi-bank me-2"></i>Bank, Address &amp; Bus</button></li>
           <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-stat" type="button"><i class="bi bi-shield-check me-2"></i>Statutory &amp; Exit</button></li>
         </ul>
 
@@ -701,7 +715,17 @@ App.registerView('employees', {
               <div class="col-md-3"><label class="form-label">IFSC Code</label><input class="form-control text-uppercase" name="ifsc_code" value="${UI.esc(e.ifsc_code || '')}" placeholder="SBIN0001234" /></div>
               <div class="col-md-4"><label class="form-label">Phone Number</label><input class="form-control" name="phone" value="${UI.esc(e.phone || '')}" placeholder="10-digit mobile" /></div>
               <div class="col-md-8"><label class="form-label">Email Address</label><input type="email" class="form-control" name="email" value="${UI.esc(e.email || '')}" placeholder="employee@company.com" /></div>
-              <div class="col-12"><label class="form-label">Residential Address</label><input class="form-control" name="address" value="${UI.esc(e.address || '')}" placeholder="Full address" /></div>
+              <div class="col-12"><label class="form-label">Residential Address</label><input class="form-control" name="address" value="${UI.esc(e.address || '')}" placeholder="Door no, street, area, city, pincode" /></div>
+              <div class="col-md-6">
+                <label class="form-label"><i class="bi bi-geo-alt me-1 text-primary"></i>Boarding Place (Stop)</label>
+                <input class="form-control" name="boarding_place" list="dl-boarding-places" value="${UI.esc(e.boarding_place || '')}" placeholder="e.g. Guindy / Tambaram / Own Transport" />
+                <datalist id="dl-boarding-places">${boardingPlaces.map((b) => `<option value="${UI.esc(b)}"></option>`).join('')}</datalist>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label"><i class="bi bi-bus-front me-1 text-primary"></i>Bus No / Route</label>
+                <input class="form-control" name="bus_no" list="dl-bus-nos" value="${UI.esc(e.bus_no || '')}" placeholder="e.g. Bus 1 / Route A" />
+                <datalist id="dl-bus-nos">${busNos.map((b) => `<option value="${UI.esc(b)}"></option>`).join('')}</datalist>
+              </div>
               <div class="col-md-6"><label class="form-label">Emergency Contact Name</label><input class="form-control" name="emergency_contact_name" value="${UI.esc(e.emergency_contact_name || '')}" placeholder="Family / guardian name" /></div>
               <div class="col-md-6"><label class="form-label">Emergency Contact Phone</label><input class="form-control" name="emergency_contact_phone" value="${UI.esc(e.emergency_contact_phone || '')}" placeholder="10-digit mobile" /></div>
             </div>

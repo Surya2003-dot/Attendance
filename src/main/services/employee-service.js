@@ -5,7 +5,7 @@ class EmployeeService {
     this.dbManager = dbManager;
   }
 
-  list({ includeInactive = true, search = '', department = '' } = {}) {
+  list({ includeInactive = true, search = '', department = '', boardingPlace = '' } = {}) {
     const conditions = [];
     const params = [];
 
@@ -16,10 +16,18 @@ class EmployeeService {
       conditions.push('e.department = ?');
       params.push(department);
     }
+    if (boardingPlace && boardingPlace !== 'all') {
+      if (boardingPlace === '__none__') {
+        conditions.push("COALESCE(TRIM(e.boarding_place), '') = ''");
+      } else {
+        conditions.push('e.boarding_place = ? COLLATE NOCASE');
+        params.push(boardingPlace);
+      }
+    }
     if (search && search.trim()) {
       const q = `%${search.trim()}%`;
-      conditions.push('(e.emp_code LIKE ? OR e.full_name LIKE ? OR e.device_user_id LIKE ? OR e.department LIKE ? OR e.designation LIKE ?)');
-      params.push(q, q, q, q, q);
+      conditions.push('(e.emp_code LIKE ? OR e.full_name LIKE ? OR e.device_user_id LIKE ? OR e.department LIKE ? OR e.designation LIKE ? OR e.boarding_place LIKE ? OR e.bus_no LIKE ?)');
+      params.push(q, q, q, q, q, q, q);
     }
 
     const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
@@ -47,6 +55,16 @@ class EmployeeService {
       SELECT name FROM departments
       UNION
       SELECT DISTINCT department AS name FROM employees WHERE department IS NOT NULL AND department <> ''
+      ORDER BY name COLLATE NOCASE ASC
+    `).all();
+    return rows.map((r) => r.name);
+  }
+
+  getBoardingPlaces() {
+    const rows = this.dbManager.getDb().prepare(`
+      SELECT DISTINCT TRIM(boarding_place) AS name
+      FROM employees
+      WHERE boarding_place IS NOT NULL AND TRIM(boarding_place) <> ''
       ORDER BY name COLLATE NOCASE ASC
     `).all();
     return rows.map((r) => r.name);
@@ -205,6 +223,8 @@ class EmployeeService {
       phone: String(data.phone || '').trim(),
       email: String(data.email || '').trim(),
       address: String(data.address || '').trim(),
+      boarding_place: String(data.boarding_place || '').trim(),
+      bus_no: String(data.bus_no || '').trim(),
       emergency_contact_name: String(data.emergency_contact_name || '').trim(),
       emergency_contact_phone: String(data.emergency_contact_phone || '').trim(),
       joining_date: joiningDate,
@@ -244,6 +264,8 @@ class EmployeeService {
             phone = @phone,
             email = @email,
             address = @address,
+            boarding_place = @boarding_place,
+            bus_no = @bus_no,
             emergency_contact_name = @emergency_contact_name,
             emergency_contact_phone = @emergency_contact_phone,
             joining_date = @joining_date,
@@ -287,14 +309,14 @@ class EmployeeService {
       const info = db.prepare(`
         INSERT INTO employees (
           emp_code, device_user_id, full_name, gender, dob, employment_type,
-          department, designation, phone, email, address, emergency_contact_name,
+          department, designation, phone, email, address, boarding_place, bus_no, emergency_contact_name,
           emergency_contact_phone, joining_date, exit_date, exit_reason, salary_date,
           shift_id, salary_type, salary_rate, bank_name, account_number, ifsc_code,
           uan_number, esic_number, pan_number, aadhaar_last4,
           pf_applicable, esi_applicable, pt_applicable, is_active
         ) VALUES (
           @emp_code, @device_user_id, @full_name, @gender, @dob, @employment_type,
-          @department, @designation, @phone, @email, @address, @emergency_contact_name,
+          @department, @designation, @phone, @email, @address, @boarding_place, @bus_no, @emergency_contact_name,
           @emergency_contact_phone, @joining_date, @exit_date, @exit_reason, @salary_date,
           @shift_id, @salary_type, @salary_rate, @bank_name, @account_number, @ifsc_code,
           @uan_number, @esic_number, @pan_number, @aadhaar_last4,
@@ -478,6 +500,9 @@ class EmployeeService {
           designation: row.designation || 'Staff',
           phone: row.phone || '',
           email: row.email || '',
+          address: row.address || '',
+          boarding_place: row.boarding_place || row.boarding_point || '',
+          bus_no: row.bus_no || row.bus_number || '',
           joining_date: row.joining_date || new Date().toISOString().slice(0, 10),
           salary_date: row.salary_date || '',
           shift_id: defaultShift ? defaultShift.id : null,

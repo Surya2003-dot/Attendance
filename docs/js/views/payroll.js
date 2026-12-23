@@ -5,13 +5,16 @@ App.registerView('payroll', {
   month: UI.currentMonth(),
   search: '',
   dept: 'all',
+  boardingPlace: 'all',
 
   async render(container) {
-    const [data, employees, depts] = await Promise.all([
+    const [data, employees, depts, boardingPlaces] = await Promise.all([
       API.call('getPayrollRun', this.month),
       API.call('listEmployees', { includeInactive: false }),
-      API.call('getDepartments')
+      API.call('getDepartments'),
+      API.call('getBoardingPlaces')
     ]);
+    const liveEmpMap = new Map(employees.map((e) => [Number(e.id), e]));
     const { run, items, adjustments } = data;
     const isLocked = run && run.status === 'locked';
     const cur = App.company.currencySymbol;
@@ -22,9 +25,16 @@ App.registerView('payroll', {
     const q = this.search.trim().toLowerCase();
     const filteredItems = items.filter((item) => {
       const emp = item.emp_snapshot || {};
+      const live = liveEmpMap.get(Number(item.employee_id)) || {};
+      const bp = String(emp.boarding_place || live.boarding_place || '').trim();
       if (this.dept && this.dept !== 'all' && emp.department !== this.dept) return false;
+      if (this.boardingPlace && this.boardingPlace !== 'all') {
+        if (this.boardingPlace === '__none__' && bp !== '') return false;
+        if (this.boardingPlace !== '__none__' && bp.toLowerCase() !== this.boardingPlace.toLowerCase()) return false;
+      }
       if (q) {
-        const hay = `${emp.emp_code || ''} ${emp.full_name || ''} ${emp.department || ''} ${emp.designation || ''}`.toLowerCase();
+        const bus = emp.bus_no || live.bus_no || '';
+        const hay = `${emp.emp_code || ''} ${emp.full_name || ''} ${emp.department || ''} ${emp.designation || ''} ${bp} ${bus}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -32,6 +42,9 @@ App.registerView('payroll', {
 
     const itemRows = filteredItems.map((item) => {
       const emp = item.emp_snapshot || {};
+      const live = liveEmpMap.get(Number(item.employee_id)) || {};
+      const bpDisplay = emp.boarding_place || live.boarding_place || '';
+      const busDisplay = emp.bus_no || live.bus_no || '';
       const statDed = Number(item.pf_employee || 0) + Number(item.esi_employee || 0) + Number(item.pt_amount || 0);
       const otherDed = Number(item.advances_total || 0) + Number(item.deductions_total || 0);
       const totalDed = statDed + otherDed;
@@ -62,6 +75,7 @@ App.registerView('payroll', {
             <div class="payroll-sub">
               Rate: <strong>${UI.fmtMoney(item.hourly_rate, cur)}/hr</strong>
             </div>
+            ${(bpDisplay || busDisplay) ? `<div class="payroll-sub text-primary"><i class="bi bi-bus-front me-1"></i>${UI.esc(bpDisplay || '-')}${busDisplay ? ` (${UI.esc(busDisplay)})` : ''}</div>` : ''}
           </td>
           <td>
             <div class="fw-semibold" style="font-size:0.84rem;">
@@ -135,6 +149,11 @@ App.registerView('payroll', {
           <select class="form-select form-select-sm" id="pay-dept" style="width:155px;">
             <option value="all">All Departments</option>
             ${depts.map((d) => `<option value="${UI.esc(d)}" ${this.dept === d ? 'selected' : ''}>${UI.esc(d)}</option>`).join('')}
+          </select>
+          <select class="form-select form-select-sm" id="pay-bp" style="width:175px;">
+            <option value="all">All Boarding Points</option>
+            ${boardingPlaces.map((b) => `<option value="${UI.esc(b)}" ${this.boardingPlace === b ? 'selected' : ''}>${UI.esc(b)}</option>`).join('')}
+            <option value="__none__" ${this.boardingPlace === '__none__' ? 'selected' : ''}>Not Assigned</option>
           </select>
           ${run
             ? `<span class="status-badge ${isLocked ? 'st-present' : 'st-late'}"><i class="bi bi-${isLocked ? 'lock-fill' : 'unlock'} me-1"></i>${isLocked ? 'Locked (Final)' : 'Draft'}</span>`
@@ -244,12 +263,16 @@ App.registerView('payroll', {
       this.dept = e.target.value;
       this.render(container);
     });
+    container.querySelector('#pay-bp').addEventListener('change', (e) => {
+      this.boardingPlace = e.target.value;
+      this.render(container);
+    });
 
     const exBtn = container.querySelector('#btn-pay-excel');
     if (exBtn) {
       exBtn.addEventListener('click', async () => {
         try {
-          const res = await API.call('exportReportExcel', 'salary_register', { month: this.month });
+          const res = await API.call('exportReportExcel', 'salary_register', { month: this.month, boardingPlace: this.boardingPlace });
           if (!res.canceled) UI.toast(`Exported Excel: ${res.path}`);
         } catch (err) { UI.toast(err.message, 'danger'); }
       });
@@ -258,7 +281,7 @@ App.registerView('payroll', {
     if (pdfBtn) {
       pdfBtn.addEventListener('click', async () => {
         try {
-          const res = await API.call('exportReportPdf', 'salary_register', { month: this.month });
+          const res = await API.call('exportReportPdf', 'salary_register', { month: this.month, boardingPlace: this.boardingPlace });
           if (!res.canceled) UI.toast(`Exported PDF: ${res.path}`);
         } catch (err) { UI.toast(err.message, 'danger'); }
       });

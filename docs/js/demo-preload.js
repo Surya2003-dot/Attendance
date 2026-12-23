@@ -95,6 +95,17 @@
     return `<table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
   }
 
+  function matchesBoarding(bp, filterVal) {
+    if (!filterVal || filterVal === 'all') return true;
+    const clean = String(bp || '').trim();
+    if (filterVal === '__none__') return clean === '';
+    return clean.toLowerCase() === String(filterVal).trim().toLowerCase();
+  }
+
+  function getBoardingPlacesList() {
+    return [...new Set(state.employees.map((e) => String(e.boarding_place || '').trim()).filter(Boolean))].sort();
+  }
+
   function getOrComputeDaily(date) {
     if (state.dailyAttendanceByDate[date]) return state.dailyAttendanceByDate[date];
     // Fallback to latest available date if outside Oct-Dec range
@@ -104,12 +115,20 @@
 
   function getReportData(type, params = {}) {
     const bucket = state.reports[type] || {};
+    let base;
     if (type === 'daily') {
       const key = params.date || DATA.today;
-      return bucket[key] || Object.values(bucket)[0] || { title: 'Daily Attendance Report', subtitle: key, columns: [], rows: [] };
+      base = bucket[key] || Object.values(bucket)[0] || { title: 'Daily Attendance Report', subtitle: key, columns: [], rows: [] };
+    } else {
+      const key = params.month || DATA.defaultMonth || '2026-12';
+      base = bucket[key] || Object.values(bucket)[0] || { title: type, subtitle: key, columns: [], rows: [] };
     }
-    const key = params.month || DATA.defaultMonth || '2026-12';
-    return bucket[key] || Object.values(bucket)[0] || { title: type, subtitle: key, columns: [], rows: [] };
+    if (!params.boardingPlace || params.boardingPlace === 'all') return base;
+    const filteredRows = (base.rows || []).filter((r) => {
+      const bp = r.boarding_place === '-' ? '' : r.boarding_place;
+      return matchesBoarding(bp, params.boardingPlace);
+    });
+    return { ...base, rows: filteredRows };
   }
 
   function getPayslipData(month, employeeId) {
@@ -155,22 +174,32 @@
     },
 
     // Dashboard
-    getDashboardStats: (date) => {
-      if (!date || date === DATA.today || !state.dailyAttendanceByDate[date]) {
-        return ok(state.dashboardStats);
+    getDashboardStats: (date, boardingPlace = 'all') => {
+      const targetDate = date || DATA.today;
+      const base = (!date || date === DATA.today || !state.dailyAttendanceByDate[date])
+        ? state.dashboardStats
+        : state.dashboardStats;
+      if (!boardingPlace || boardingPlace === 'all') {
+        if (!date || date === DATA.today || !state.dailyAttendanceByDate[date]) {
+          return ok({ ...base, boardingPlaces: getBoardingPlacesList() });
+        }
       }
-      const rows = getOrComputeDaily(date);
-      const insideList = rows.filter((r) => r.first_in && !r.last_out);
+      const rows = getOrComputeDaily(targetDate).filter((r) => matchesBoarding(r.boarding_place, boardingPlace));
+      const insideList = rows.filter((r) => r.is_currently_inside || (r.first_in && !r.last_out));
       const missingList = rows.filter((r) => r.status === 'missing_punch');
       const lateList = rows.filter((r) => Number(r.late_minutes || 0) > 0);
+      const totalActive = state.employees.filter((e) => e.is_active && matchesBoarding(e.boarding_place, boardingPlace)).length;
       return ok({
-        ...state.dashboardStats,
-        date,
-        present: rows.filter((r) => r.status === 'present' || r.status === 'late').length,
+        ...base,
+        date: targetDate,
+        boardingPlaces: getBoardingPlacesList(),
+        totalActive,
+        present: rows.filter((r) => r.status === 'present' || r.status === 'late' || r.status === 'missing_punch').length,
         absent: rows.filter((r) => r.status === 'absent').length,
         late: lateList.length,
-        inside: insideList.length,
-        missing: missingList.length,
+        currentlyInside: insideList.length,
+        missingPunch: missingList.length,
+        onLeaveOrHoliday: rows.filter((r) => r.status === 'holiday' || r.status === 'paid_leave' || r.status === 'unpaid_leave').length,
         insideList: insideList.slice(0, 12),
         missingList: missingList.slice(0, 12),
         lateList: lateList.slice(0, 12)
@@ -183,8 +212,9 @@
       const rows = state.employees.filter((e) => {
         if (!opts.includeInactive && !e.is_active) return false;
         if (opts.department && opts.department !== 'all' && e.department !== opts.department) return false;
+        if (!matchesBoarding(e.boarding_place, opts.boardingPlace)) return false;
         if (q) {
-          const hay = `${e.emp_code} ${e.full_name} ${e.device_user_id || ''} ${e.department} ${e.designation}`.toLowerCase();
+          const hay = `${e.emp_code} ${e.full_name} ${e.device_user_id || ''} ${e.department} ${e.designation} ${e.boarding_place || ''} ${e.bus_no || ''}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -192,6 +222,7 @@
       return ok(rows);
     },
     getDepartments: () => ok([...new Set(state.employees.map((e) => e.department).filter(Boolean))].sort()),
+    getBoardingPlaces: () => ok(getBoardingPlacesList()),
     listDepartments: () => ok(state.departments),
     addDepartment: (name) => {
       const trimmed = String(name || '').trim();
@@ -261,7 +292,11 @@
 
     // Gate Passes
     listGatePasses: (opts = {}) => {
-      const list = state.gatePasses.filter((g) => !opts.month || String(g.pass_date || '').startsWith(opts.month));
+      const list = state.gatePasses.filter((g) => {
+        if (opts.month && !String(g.pass_date || '').startsWith(opts.month)) return false;
+        if (!matchesBoarding(g.boarding_place, opts.boardingPlace)) return false;
+        return true;
+      });
       return ok(list);
     },
     saveGatePass: (data) => {
@@ -302,7 +337,11 @@
       state.holidays = state.holidays.filter((h) => Number(h.id) !== Number(id));
       return ok({ deleted: true });
     },
-    listLeaves: (opts = {}) => ok(state.leaves.filter((l) => !opts.month || String(l.leave_date).startsWith(opts.month))),
+    listLeaves: (opts = {}) => ok(state.leaves.filter((l) => {
+      if (opts.month && !String(l.start_date || l.leave_date || '').startsWith(opts.month)) return false;
+      if (!matchesBoarding(l.boarding_place, opts.boardingPlace)) return false;
+      return true;
+    })),
     saveLeave: (data) => {
       const emp = state.employees.find((e) => Number(e.id) === Number(data.employee_id)) || {};
       state.leaves.unshift({ id: newId(), ...data, emp_code: emp.emp_code || '', full_name: emp.full_name || '' });
@@ -318,6 +357,7 @@
       const date = opts.date || DATA.today;
       let rows = getOrComputeDaily(date);
       if (opts.department && opts.department !== 'all') rows = rows.filter((r) => r.department === opts.department);
+      if (opts.boardingPlace && opts.boardingPlace !== 'all') rows = rows.filter((r) => matchesBoarding(r.boarding_place, opts.boardingPlace));
       if (opts.onlyMissing || opts.missingOnly) rows = rows.filter((r) => r.status === 'missing_punch');
       return ok(rows);
     },

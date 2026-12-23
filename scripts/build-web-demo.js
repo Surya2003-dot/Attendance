@@ -226,11 +226,31 @@ function buildDocs() {
   );
   html = html.replace(
     '<script src="js/views/reports.js"></script>',
-    '<script src="js/views/reports.js?v=3"></script>'
+    '<script src="js/views/reports.js?v=4"></script>'
+  );
+  html = html.replace(
+    '<script src="js/views/dashboard.js"></script>',
+    '<script src="js/views/dashboard.js?v=4"></script>'
+  );
+  html = html.replace(
+    '<script src="js/views/employees.js"></script>',
+    '<script src="js/views/employees.js?v=4"></script>'
+  );
+  html = html.replace(
+    '<script src="js/views/attendance.js"></script>',
+    '<script src="js/views/attendance.js?v=4"></script>'
+  );
+  html = html.replace(
+    '<script src="js/views/holidays.js"></script>',
+    '<script src="js/views/holidays.js?v=4"></script>'
+  );
+  html = html.replace(
+    '<script src="js/views/payroll.js"></script>',
+    '<script src="js/views/payroll.js?v=4"></script>'
   );
   html = html.replace(
     '<script src="js/api.js"></script>',
-    '<script src="js/demo-data.js?v=2"></script>\n  <script src="js/demo-preload.js?v=2"></script>\n  <script src="js/api.js"></script>'
+    '<script src="js/demo-data.js?v=4"></script>\n  <script src="js/demo-preload.js?v=4"></script>\n  <script src="js/api.js"></script>'
   );
   // Add friendly demo footer notice inside login card
   html = html.replace(

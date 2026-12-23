@@ -43,6 +43,8 @@ class DatabaseManager {
     addColIfMissing('employees', 'dob', "dob TEXT DEFAULT ''");
     addColIfMissing('employees', 'employment_type', "employment_type TEXT NOT NULL DEFAULT 'Permanent'");
     addColIfMissing('employees', 'address', "address TEXT DEFAULT ''");
+    addColIfMissing('employees', 'boarding_place', "boarding_place TEXT DEFAULT ''");
+    addColIfMissing('employees', 'bus_no', "bus_no TEXT DEFAULT ''");
     addColIfMissing('employees', 'emergency_contact_name', "emergency_contact_name TEXT DEFAULT ''");
     addColIfMissing('employees', 'emergency_contact_phone', "emergency_contact_phone TEXT DEFAULT ''");
     addColIfMissing('employees', 'exit_date', "exit_date TEXT DEFAULT ''");
@@ -189,6 +191,22 @@ class DatabaseManager {
           emp.start_time && emp.end_time ? `${emp.start_time}–${emp.end_time}` : '',
           emp.joining_date || new Date().toISOString().slice(0, 10)
         );
+      }
+
+      // Backfill sample boarding places & bus numbers on EMP001–EMP030 if blank (for existing DBs)
+      const demoRoutes = [
+        ['Guindy', 'Bus 1'], ['Velachery', 'Bus 1'], ['Tambaram', 'Bus 2'], ['Chromepet', 'Bus 2'],
+        ['Porur', 'Bus 3'], ['Avadi', 'Bus 3'], ['Ambattur', 'Bus 4'], ['Anna Nagar', 'Bus 4'],
+        ['Perambur', 'Bus 5'], ['Own Transport', '']
+      ];
+      const empsMissingBp = this.db.prepare(
+        "SELECT id, emp_code FROM employees WHERE COALESCE(TRIM(boarding_place), '') = '' AND emp_code GLOB 'EMP0[0-3][0-9]' ORDER BY emp_code ASC"
+      ).all();
+      const updBp = this.db.prepare('UPDATE employees SET boarding_place = ?, bus_no = ? WHERE id = ?');
+      for (const emp of empsMissingBp) {
+        const num = Math.max(1, parseInt(emp.emp_code.slice(3), 10) || 1);
+        const [bp, bus] = demoRoutes[(num - 1) % demoRoutes.length];
+        updBp.run(bp, bus, emp.id);
       }
     });
     seedMastersTx();

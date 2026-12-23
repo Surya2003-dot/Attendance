@@ -5,6 +5,7 @@ App.registerView('reports', {
   reportType: 'daily',
   date: UI.today(),
   month: UI.currentMonth(),
+  boardingPlace: 'all',
   employeeId: '',
   lastReport: null,
 
@@ -249,8 +250,13 @@ App.registerView('reports', {
   },
 
   async render(container) {
-    const employees = await API.call('listEmployees', { includeInactive: true });
-    if (!this.employeeId && employees[0]) this.employeeId = String(employees[0].id);
+    const [employees, boardingPlaces] = await Promise.all([
+      API.call('listEmployees', { includeInactive: true, boardingPlace: this.boardingPlace }),
+      API.call('getBoardingPlaces')
+    ]);
+    if (!this.employeeId || !employees.some((e) => String(e.id) === this.employeeId)) {
+      this.employeeId = employees[0] ? String(employees[0].id) : '';
+    }
 
     container.innerHTML = `
       <div class="card-panel p-3 mb-3">
@@ -276,6 +282,14 @@ App.registerView('reports', {
             <label class="form-label small fw-semibold mb-1">Month</label>
             <input type="month" class="form-control form-control-sm" id="rep-month" value="${UI.esc(this.month)}" />
           </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Boarding Point</label>
+            <select class="form-select form-select-sm" id="rep-bp">
+              <option value="all">All Boarding Points</option>
+              ${boardingPlaces.map((b) => `<option value="${UI.esc(b)}" ${this.boardingPlace === b ? 'selected' : ''}>${UI.esc(b)}</option>`).join('')}
+              <option value="__none__" ${this.boardingPlace === '__none__' ? 'selected' : ''}>Not Assigned</option>
+            </select>
+          </div>
           <div class="col-md-3 ${this.reportType === 'payslip' ? '' : 'd-none'}" id="rep-emp-wrap">
             <label class="form-label small fw-semibold mb-1">Employee</label>
             <select class="form-select form-select-sm" id="rep-emp">
@@ -296,10 +310,16 @@ App.registerView('reports', {
       </div>
     `;
 
-    const params = () => (this.reportType === 'daily' ? { date: this.date } : { month: this.month });
+    const params = () => (this.reportType === 'daily'
+      ? { date: this.date, boardingPlace: this.boardingPlace }
+      : { month: this.month, boardingPlace: this.boardingPlace });
 
     container.querySelector('#rep-type').addEventListener('change', (e) => {
       this.reportType = e.target.value;
+      this.render(container);
+    });
+    container.querySelector('#rep-bp').addEventListener('change', (e) => {
+      this.boardingPlace = e.target.value;
       this.render(container);
     });
     container.querySelector('#rep-date').addEventListener('change', (e) => { this.date = e.target.value; });

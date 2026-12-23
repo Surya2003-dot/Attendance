@@ -59,6 +59,8 @@ CREATE TABLE IF NOT EXISTS employees (
   phone TEXT DEFAULT '',
   email TEXT DEFAULT '',
   address TEXT DEFAULT '',
+  boarding_place TEXT DEFAULT '',
+  bus_no TEXT DEFAULT '',
   emergency_contact_name TEXT DEFAULT '',
   emergency_contact_phone TEXT DEFAULT '',
   joining_date TEXT NOT NULL,

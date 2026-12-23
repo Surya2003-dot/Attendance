@@ -72,7 +72,7 @@ class HolidayLeaveService {
   }
 
   // ---- Leaves ----
-  listLeaves({ month = '', employeeId = null } = {}) {
+  listLeaves({ month = '', employeeId = null, boardingPlace = '' } = {}) {
     const conditions = [];
     const params = [];
 
@@ -84,10 +84,18 @@ class HolidayLeaveService {
       conditions.push('(l.start_date <= ? AND l.end_date >= ?)');
       params.push(`${month}-31`, `${month}-01`);
     }
+    if (boardingPlace && boardingPlace !== 'all') {
+      if (boardingPlace === '__none__') {
+        conditions.push("COALESCE(TRIM(e.boarding_place), '') = ''");
+      } else {
+        conditions.push('e.boarding_place = ? COLLATE NOCASE');
+        params.push(boardingPlace);
+      }
+    }
 
     const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
     return this.dbManager.getDb().prepare(`
-      SELECT l.*, e.emp_code, e.full_name, e.department, u.full_name AS approved_by_name
+      SELECT l.*, e.emp_code, e.full_name, e.department, e.boarding_place, e.bus_no, u.full_name AS approved_by_name
       FROM leaves l
       JOIN employees e ON e.id = l.employee_id
       LEFT JOIN users u ON u.id = l.approved_by
@@ -137,7 +145,7 @@ class HolidayLeaveService {
   }
 
   // ---- Gate Passes (Short Leave / Official Out / Medical) ----
-  listGatePasses({ month = '', date = '', employeeId = null } = {}) {
+  listGatePasses({ month = '', date = '', employeeId = null, boardingPlace = '' } = {}) {
     const conditions = [];
     const params = [];
     if (employeeId) {
@@ -151,9 +159,17 @@ class HolidayLeaveService {
       conditions.push('g.pass_date LIKE ?');
       params.push(`${month}-%`);
     }
+    if (boardingPlace && boardingPlace !== 'all') {
+      if (boardingPlace === '__none__') {
+        conditions.push("COALESCE(TRIM(e.boarding_place), '') = ''");
+      } else {
+        conditions.push('e.boarding_place = ? COLLATE NOCASE');
+        params.push(boardingPlace);
+      }
+    }
     const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
     return this.dbManager.getDb().prepare(`
-      SELECT g.*, e.emp_code, e.full_name, e.department, u.full_name AS approved_by_name
+      SELECT g.*, e.emp_code, e.full_name, e.department, e.boarding_place, e.bus_no, u.full_name AS approved_by_name
       FROM gate_passes g
       JOIN employees e ON e.id = g.employee_id
       LEFT JOIN users u ON u.id = g.approved_by

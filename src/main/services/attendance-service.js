@@ -244,7 +244,7 @@ class AttendanceService {
     return { recomputed };
   }
 
-  getDailyAttendance(workDate, { department = '', onlyMissing = false } = {}) {
+  getDailyAttendance(workDate, { department = '', boardingPlace = '', onlyMissing = false } = {}) {
     const db = this.dbManager.getDb();
     if (!this.isMonthLocked(workDate.slice(0, 7))) {
       this.recomputeDate(workDate);
@@ -256,6 +256,14 @@ class AttendanceService {
     if (department && department !== 'all') {
       conditions.push('e.department = ?');
       params.push(department);
+    }
+    if (boardingPlace && boardingPlace !== 'all') {
+      if (boardingPlace === '__none__') {
+        conditions.push("COALESCE(TRIM(e.boarding_place), '') = ''");
+      } else {
+        conditions.push('e.boarding_place = ? COLLATE NOCASE');
+        params.push(boardingPlace);
+      }
     }
     if (onlyMissing) {
       conditions.push('a.missing_punch_flag = 1');
@@ -270,6 +278,8 @@ class AttendanceService {
         e.department,
         e.designation,
         e.salary_type,
+        e.boarding_place,
+        e.bus_no,
         s.name AS shift_name,
         s.start_time AS shift_start,
         s.end_time AS shift_end,
@@ -442,11 +452,19 @@ class AttendanceService {
     `).all(...params);
   }
 
-  getDashboardStats(workDate = formatDate(new Date())) {
-    const rows = this.getDailyAttendance(workDate);
+  getDashboardStats(workDate = formatDate(new Date()), { boardingPlace = '' } = {}) {
+    const rows = this.getDailyAttendance(workDate, { boardingPlace });
     const db = this.dbManager.getDb();
 
-    const totalActive = db.prepare('SELECT COUNT(*) AS cnt FROM employees WHERE is_active = 1').get().cnt;
+    const bpFilterActive = Boolean(boardingPlace && boardingPlace !== 'all');
+    let totalActive;
+    if (bpFilterActive) {
+      totalActive = boardingPlace === '__none__'
+        ? db.prepare("SELECT COUNT(*) AS cnt FROM employees WHERE is_active = 1 AND COALESCE(TRIM(boarding_place), '') = ''").get().cnt
+        : db.prepare('SELECT COUNT(*) AS cnt FROM employees WHERE is_active = 1 AND boarding_place = ? COLLATE NOCASE').get(boardingPlace).cnt;
+    } else {
+      totalActive = db.prepare('SELECT COUNT(*) AS cnt FROM employees WHERE is_active = 1').get().cnt;
+    }
     const unmappedPunches = db.prepare('SELECT COUNT(DISTINCT device_user_id) AS cnt FROM raw_punches WHERE employee_id IS NULL AND is_deleted = 0').get().cnt;
     const lastSync = db.prepare('SELECT * FROM device_sync_logs ORDER BY id DESC LIMIT 1').get() || null;
 
@@ -510,8 +528,17 @@ class AttendanceService {
       'SELECT COUNT(*) AS cnt FROM gate_passes WHERE pass_date = ?'
     ).get(workDate).cnt;
 
+    const boardingPlaces = db.prepare(`
+      SELECT DISTINCT TRIM(boarding_place) AS name
+      FROM employees
+      WHERE boarding_place IS NOT NULL AND TRIM(boarding_place) <> ''
+      ORDER BY name COLLATE NOCASE ASC
+    `).all().map((r) => r.name);
+
     return {
       date: workDate,
+      boardingPlace: boardingPlace || 'all',
+      boardingPlaces,
       totalActive,
       present,
       absent,

@@ -2,9 +2,14 @@
 
 App.registerView('dashboard', {
   title: 'Dashboard',
+  boardingPlace: 'all',
+
   async render(container) {
     const today = UI.today();
-    const stats = await API.call('getDashboardStats', today);
+    const [stats, boardingPlaces] = await Promise.all([
+      API.call('getDashboardStats', today, this.boardingPlace),
+      API.call('getBoardingPlaces')
+    ]);
     const cur = App.company.currencySymbol;
 
     const lastSyncText = stats.lastSync
@@ -70,8 +75,13 @@ App.registerView('dashboard', {
 
     container.innerHTML = `
       <div class="section-header">
-        <div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
           <div class="text-muted small">Plant HR Command Center &mdash; <strong>${UI.esc(stats.date)}</strong></div>
+          <select class="form-select form-select-sm" id="dash-bp" style="width:185px;">
+            <option value="all">All Boarding Points</option>
+            ${boardingPlaces.map((b) => `<option value="${UI.esc(b)}" ${this.boardingPlace === b ? 'selected' : ''}>${UI.esc(b)}</option>`).join('')}
+            <option value="__none__" ${this.boardingPlace === '__none__' ? 'selected' : ''}>Not Assigned</option>
+          </select>
         </div>
         <div class="d-flex gap-2 flex-wrap">
           <span class="badge bg-white text-dark border d-flex align-items-center px-3">
@@ -196,6 +206,14 @@ App.registerView('dashboard', {
         </div>
       </div>
     `;
+
+    const dashBp = container.querySelector('#dash-bp');
+    if (dashBp) {
+      dashBp.addEventListener('change', (e) => {
+        this.boardingPlace = e.target.value;
+        this.render(container);
+      });
+    }
 
     const bind = (sel, route) => {
       const el = container.querySelector(sel);

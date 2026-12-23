@@ -99,14 +99,14 @@ function seedFullDemoDataset({
   const insEmp = db.prepare(`
     INSERT INTO employees (
       emp_code, device_user_id, full_name, gender, dob, employment_type,
-      department, designation, phone, email, address,
+      department, designation, phone, email, address, boarding_place, bus_no,
       emergency_contact_name, emergency_contact_phone,
       joining_date, salary_date, shift_id, salary_type, salary_rate,
       bank_name, account_number, ifsc_code, uan_number, esic_number,
       pan_number, aadhaar_last4, pf_applicable, esi_applicable, pt_applicable, is_active
     ) VALUES (
       @emp_code, @device_user_id, @full_name, @gender, @dob, @employment_type,
-      @department, @designation, @phone, @email, @address,
+      @department, @designation, @phone, @email, @address, @boarding_place, @bus_no,
       @emergency_contact_name, @emergency_contact_phone,
       @joining_date, @salary_date, @shift_id, @salary_type, @salary_rate,
       @bank_name, @account_number, @ifsc_code, @uan_number, @esic_number,
@@ -127,10 +127,25 @@ function seedFullDemoDataset({
       pan_number = CASE WHEN COALESCE(pan_number, '') = '' THEN @pan_number ELSE pan_number END,
       aadhaar_last4 = CASE WHEN COALESCE(aadhaar_last4, '') = '' THEN @aadhaar_last4 ELSE aadhaar_last4 END,
       address = CASE WHEN COALESCE(address, '') = '' THEN @address ELSE address END,
+      boarding_place = CASE WHEN COALESCE(boarding_place, '') = '' THEN @boarding_place ELSE boarding_place END,
+      bus_no = CASE WHEN COALESCE(bus_no, '') = '' THEN @bus_no ELSE bus_no END,
       emergency_contact_name = CASE WHEN COALESCE(emergency_contact_name, '') = '' THEN @emergency_contact_name ELSE emergency_contact_name END,
       emergency_contact_phone = CASE WHEN COALESCE(emergency_contact_phone, '') = '' THEN @emergency_contact_phone ELSE emergency_contact_phone END
     WHERE id = @id
   `);
+
+  const DEMO_ROUTES = [
+    ['Guindy', 'Bus 1'],
+    ['Velachery', 'Bus 1'],
+    ['Tambaram', 'Bus 2'],
+    ['Chromepet', 'Bus 2'],
+    ['Porur', 'Bus 3'],
+    ['Avadi', 'Bus 3'],
+    ['Ambattur', 'Bus 4'],
+    ['Anna Nagar', 'Bus 4'],
+    ['Perambur', 'Bus 5'],
+    ['Own Transport', '']
+  ];
 
   const empMap = new Map();
   const seedEmpsTx = db.transaction(() => {
@@ -146,6 +161,7 @@ function seedFullDemoDataset({
       insDesig.run(designation);
 
       const shift = shiftByName.get(shiftName) || shiftRows[0];
+      const [boarding_place, bus_no] = DEMO_ROUTES[idx % DEMO_ROUTES.length];
       const payload = {
         emp_code,
         device_user_id,
@@ -157,7 +173,9 @@ function seedFullDemoDataset({
         designation,
         phone: `98401${String(10000 + idx).slice(0, 5)}`,
         email: `${full_name.toLowerCase().replace(/[^a-z]+/g, '.')}@suryacode.com`,
-        address: `${12 + idx}, Industrial Estate Road, Chennai, TN`,
+        address: `${12 + idx}, ${boarding_place} Main Road, Chennai, TN`,
+        boarding_place,
+        bus_no,
         emergency_contact_name: `Family of ${full_name.split(' ')[0]}`,
         emergency_contact_phone: `94440${String(20000 + idx).slice(0, 5)}`,
         joining_date,

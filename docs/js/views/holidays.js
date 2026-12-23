@@ -4,6 +4,7 @@ App.registerView('holidays', {
   title: 'Holidays, Leave & Gate Pass',
   year: new Date().getFullYear(),
   month: UI.currentMonth(),
+  boardingPlace: 'all',
 
   leaveBadge(type) {
     const map = {
@@ -18,11 +19,12 @@ App.registerView('holidays', {
   },
 
   async render(container) {
-    const [holidays, leaves, gatePasses, employees] = await Promise.all([
+    const [holidays, leaves, gatePasses, employees, boardingPlaces] = await Promise.all([
       API.call('listHolidays', this.year),
-      API.call('listLeaves', { month: this.month }),
-      API.call('listGatePasses', { month: this.month }),
-      API.call('listEmployees', { includeInactive: false })
+      API.call('listLeaves', { month: this.month, boardingPlace: this.boardingPlace }),
+      API.call('listGatePasses', { month: this.month, boardingPlace: this.boardingPlace }),
+      API.call('listEmployees', { includeInactive: false }),
+      API.call('getBoardingPlaces')
     ]);
 
     const holidayRows = holidays.map((h) => `
@@ -64,6 +66,17 @@ App.registerView('holidays', {
     `).join('');
 
     container.innerHTML = `
+      <div class="section-header">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <span class="small fw-semibold text-muted">Filter Leaves &amp; Gate Passes:</span>
+          <select class="form-select form-select-sm" id="hol-bp" style="width:190px;">
+            <option value="all">All Boarding Points</option>
+            ${boardingPlaces.map((b) => `<option value="${UI.esc(b)}" ${this.boardingPlace === b ? 'selected' : ''}>${UI.esc(b)}</option>`).join('')}
+            <option value="__none__" ${this.boardingPlace === '__none__' ? 'selected' : ''}>Not Assigned</option>
+          </select>
+        </div>
+      </div>
+
       <div class="row g-3 mb-3">
         <div class="col-lg-5">
           <div class="card-panel h-100">
@@ -119,6 +132,10 @@ App.registerView('holidays', {
       </div>
     `;
 
+    container.querySelector('#hol-bp').addEventListener('change', (e) => {
+      this.boardingPlace = e.target.value;
+      this.render(container);
+    });
     container.querySelector('#hol-year').addEventListener('change', (e) => {
       this.year = Number(e.target.value) || new Date().getFullYear();
       this.render(container);

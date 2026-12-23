@@ -99,9 +99,9 @@ function registerIpcHandlers({
   });
 
   // ---- Dashboard ----
-  handle('dashboard:stats', ({ date }) => {
+  handle('dashboard:stats', ({ date, boardingPlace }) => {
     authManager.requireAuth();
-    return attendanceService.getDashboardStats(date);
+    return attendanceService.getDashboardStats(date, { boardingPlace });
   });
 
   // ---- Employees ----
@@ -113,6 +113,11 @@ function registerIpcHandlers({
   handle('employees:departments', () => {
     authManager.requireAuth();
     return employeeService.getDepartments();
+  });
+
+  handle('employees:boardingPlaces', () => {
+    authManager.requireAuth();
+    return employeeService.getBoardingPlaces();
   });
 
   handle('departments:list', () => {
@@ -246,9 +251,9 @@ function registerIpcHandlers({
   });
 
   // ---- Attendance ----
-  handle('attendance:daily', ({ date, department, onlyMissing }) => {
+  handle('attendance:daily', ({ date, department, boardingPlace, onlyMissing }) => {
     authManager.requireAuth();
-    return attendanceService.getDailyAttendance(date, { department, onlyMissing });
+    return attendanceService.getDailyAttendance(date, { department, boardingPlace, onlyMissing });
   });
 
   handle('attendance:detail', ({ employeeId, workDate }) => {
@@ -368,14 +373,15 @@ function registerIpcHandlers({
 
   // ---- Reports & Exports ----
   function buildReport(type, params) {
+    const bp = params.boardingPlace || '';
     switch (type) {
-      case 'daily': return reportService.getDailyReport(params.date);
-      case 'monthly': return reportService.getMonthlyReport(params.month);
-      case 'late': return reportService.getLateReport(params.month);
-      case 'overtime': return reportService.getOvertimeReport(params.month);
-      case 'salary_register': return reportService.getSalaryRegister(params.month);
-      case 'bank_transfer': return reportService.getBankTransferReport(params.month);
-      case 'statutory': return reportService.getStatutoryReport(params.month);
+      case 'daily': return reportService.getDailyReport(params.date, { boardingPlace: bp });
+      case 'monthly': return reportService.getMonthlyReport(params.month, { boardingPlace: bp });
+      case 'late': return reportService.getLateReport(params.month, { boardingPlace: bp });
+      case 'overtime': return reportService.getOvertimeReport(params.month, { boardingPlace: bp });
+      case 'salary_register': return reportService.getSalaryRegister(params.month, { boardingPlace: bp });
+      case 'bank_transfer': return reportService.getBankTransferReport(params.month, { boardingPlace: bp });
+      case 'statutory': return reportService.getStatutoryReport(params.month, { boardingPlace: bp });
       default: throw new Error(`Unknown report type: ${type}`);
     }
   }
