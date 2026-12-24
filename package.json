@@ -18,6 +18,7 @@
     "dist:win": "electron-builder --win nsis"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.3.2",
     "better-sqlite3": "^11.10.0",
     "bootstrap": "^5.3.3",
     "bootstrap-icons": "^1.11.3",
