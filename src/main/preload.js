@@ -13,7 +13,7 @@ const api = {
   saveUser: (data) => ipcRenderer.invoke('users:save', data),
 
   // Dashboard
-  getDashboardStats: (date) => ipcRenderer.invoke('dashboard:stats', { date }),
+  getDashboardStats: (date, boardingPlace) => ipcRenderer.invoke('dashboard:stats', { date, boardingPlace }),
 
   // Employees
   listEmployees: (opts) => ipcRenderer.invoke('employees:list', opts),
