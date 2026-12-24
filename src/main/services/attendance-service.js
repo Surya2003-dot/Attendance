@@ -299,7 +299,12 @@ class AttendanceService {
 
   getEmployeeDayDetail(employeeId, workDate) {
     const db = this.dbManager.getDb();
-    const emp = db.prepare('SELECT * FROM employees WHERE id = ?').get(Number(employeeId));
+    const emp = db.prepare(`
+      SELECT e.*, s.name AS shift_name, s.start_time AS shift_start, s.end_time AS shift_end, s.is_overnight AS shift_is_overnight
+      FROM employees e
+      LEFT JOIN shifts s ON s.id = e.shift_id
+      WHERE e.id = ?
+    `).get(Number(employeeId));
     if (!emp) throw new Error('Employee not found.');
 
     const bufStart = `${addDays(workDate, -1)} 00:00:00`;

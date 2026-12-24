@@ -152,6 +152,7 @@ App.registerView('attendance', {
         <div>
           <strong>${UI.esc(employee.emp_code)} — ${UI.esc(employee.full_name)}</strong>
           <div class="small text-muted">Work Date: ${UI.esc(workDate)} &bull; Worked: <strong>${day ? UI.fmtHours(day.worked_minutes) : '0m'}</strong></div>
+          <div class="small text-primary">Shift: <strong>${UI.esc(employee.shift_name || '-')}</strong>${employee.shift_start ? ` (${UI.esc(UI.fmtTime12(employee.shift_start))} – ${UI.esc(UI.fmtTime12(employee.shift_end))}${employee.shift_is_overnight ? ', overnight' : ''})` : ''}</div>
         </div>
         <div>${day ? UI.statusBadge(day.status) : ''}</div>
       </div>
@@ -175,14 +176,17 @@ App.registerView('attendance', {
       ${(App.isAdmin() && !locked) ? `
         <form id="manual-punch-form" class="p-3 rounded bg-light border mb-3 row g-2">
           <div class="col-12 fw-bold small text-primary"><i class="bi bi-plus-circle me-1"></i> Add Manual Punch (logged in Audit Trail)</div>
-          <div class="col-md-5">
-            <label class="form-label small mb-1">Date &amp; Time *</label>
-            <input type="text" class="form-control form-control-sm" name="punch_time" placeholder="YYYY-MM-DD HH:MM:SS" value="${UI.esc(workDate)} 18:00:00" required />
+          <div class="col-md-3">
+            <label class="form-label small mb-1">Date *</label>
+            <input type="date" class="form-control form-control-sm" name="punch_date" value="${UI.esc(workDate)}" required />
           </div>
           <div class="col-md-3">
+            <label class="form-label small mb-1">Time *</label>
+            <input type="time" class="form-control form-control-sm" name="punch_time_only" required />
+          </div>
+          <div class="col-md-2">
             <label class="form-label small mb-1">Type</label>
             <select class="form-select form-select-sm" name="punch_type">
-              <option value="AUTO">AUTO</option>
               <option value="IN">IN</option>
               <option value="OUT">OUT</option>
               <option value="BREAK_OUT">BREAK_OUT</option>
@@ -190,8 +194,8 @@ App.registerView('attendance', {
             </select>
           </div>
           <div class="col-md-4">
-            <label class="form-label small mb-1">Reason *</label>
-            <input type="text" class="form-control form-control-sm" name="reason" placeholder="Forgot to punch OUT" required />
+            <label class="form-label small mb-1">Reason</label>
+            <input type="text" class="form-control form-control-sm" name="reason" placeholder="Forgot to punch OUT (optional)" />
           </div>
           <div class="col-12 text-end">
             <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-check-lg me-1"></i> Add Correction</button>
@@ -221,12 +225,19 @@ App.registerView('attendance', {
         e.preventDefault();
         const fd = new FormData(form);
         try {
+          const punchDate = fd.get('punch_date');
+          const punchTimeOnly = fd.get('punch_time_only');
+          if (!punchDate || !punchTimeOnly) {
+            UI.toast('Please enter both a date and a time.', 'warning');
+            return;
+          }
+          const reason = String(fd.get('reason') || '').trim() || `Manual ${fd.get('punch_type')} punch added via Attendance screen`;
           await API.call('addManualPunch', {
             employeeId,
             workDate,
-            punchTime: fd.get('punch_time'),
+            punchTime: `${punchDate} ${punchTimeOnly}:00`,
             punchType: fd.get('punch_type'),
-            reason: fd.get('reason')
+            reason
           });
           UI.toast('Manual punch added and audit logged.');
           await this.render(container);
