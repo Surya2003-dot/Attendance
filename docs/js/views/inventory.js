@@ -197,6 +197,7 @@ App.registerView('inventory', {
         </ul>
         ${App.isAdmin() ? `
           <div class="d-flex gap-2 flex-wrap">
+            <button type="button" class="btn btn-sm btn-outline-secondary fw-semibold" id="btn-inv-categories"><i class="bi bi-tags me-1"></i> Categories</button>
             <button type="button" class="btn btn-sm btn-outline-success fw-semibold" id="btn-inv-quick-in"><i class="bi bi-plus-circle me-1"></i> Stock IN (+)</button>
             <button type="button" class="btn btn-sm btn-outline-danger fw-semibold" id="btn-inv-quick-out"><i class="bi bi-dash-circle me-1"></i> Stock OUT (&minus;)</button>
             <button type="button" class="btn btn-sm btn-primary fw-semibold" id="btn-inv-add-prod"><i class="bi bi-plus-lg me-1"></i> Add Product</button>
@@ -284,6 +285,8 @@ App.registerView('inventory', {
     });
 
     // Global action buttons
+    const catMgrBtn = container.querySelector('#btn-inv-categories');
+    if (catMgrBtn) catMgrBtn.addEventListener('click', () => this.openCategoriesModal(container));
     const addBtn = container.querySelector('#btn-inv-add-prod');
     if (addBtn) addBtn.addEventListener('click', () => this.openProductModal(null, categories, container));
     const qInBtn = container.querySelector('#btn-inv-quick-in');
@@ -357,6 +360,64 @@ App.registerView('inventory', {
     }
   },
 
+  async openCategoriesModal(container) {
+    const items = await API.call('listInventoryCategories');
+    const rowsHtml = items.map((item) => `
+      <tr>
+        <td class="fw-semibold">${UI.esc(item.name)}</td>
+        <td class="num text-muted">${item.product_count} product(s)</td>
+        <td class="text-end">
+          <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" data-del-inv-cat="${item.id}" ${item.product_count > 0 ? 'disabled title="Assigned to products"' : ''}>
+            <i class="bi bi-trash"></i>
+          </button>
+        </td>
+      </tr>
+    `).join('');
+
+    const bodyHtml = `
+      <form id="inv-cat-add-form" class="input-group input-group-sm mb-3">
+        <input type="text" class="form-control" id="inv-cat-new-name" placeholder="e.g. Fasteners / Electrical / Chemicals" required />
+        <button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg me-1"></i> Add Category</button>
+      </form>
+      <div class="table-responsive border rounded" style="max-height: 300px; overflow-y: auto;">
+        <table class="table table-modern">
+          <thead><tr><th>Name</th><th class="num">Assigned</th><th></th></tr></thead>
+          <tbody>${rowsHtml || '<tr><td colspan="3" class="text-center text-muted py-3">None added yet.</td></tr>'}</tbody>
+        </table>
+      </div>
+    `;
+
+    const modalEl = UI.showModal({
+      title: 'Manage Inventory Categories',
+      size: 'modal-md',
+      bodyHtml,
+      footerHtml: `<button class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Done</button>`
+    });
+
+    modalEl.querySelector('#inv-cat-add-form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const name = modalEl.querySelector('#inv-cat-new-name').value.trim();
+      if (!name) return;
+      try {
+        await API.call('addInventoryCategory', name);
+        UI.toast(`Category "${name}" added.`);
+        await this.render(container);
+        this.openCategoriesModal(container);
+      } catch (err) { UI.toast(err.message, 'danger'); }
+    });
+
+    modalEl.querySelectorAll('[data-del-inv-cat]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await API.call('deleteInventoryCategory', Number(btn.getAttribute('data-del-inv-cat')));
+          UI.toast('Category deleted.');
+          await this.render(container);
+          this.openCategoriesModal(container);
+        } catch (err) { UI.toast(err.message, 'danger'); }
+      });
+    });
+  },
+
   openProductModal(product, categories, container) {
     const p = product || {
       sku: '', name: '', category: categories[0] || 'Raw Material', unit: 'Pcs',
@@ -378,8 +439,18 @@ App.registerView('inventory', {
         </div>
         <div class="col-md-4">
           <label class="form-label fw-semibold">Category *</label>
-          <input class="form-control" name="category" list="dl-inv-cats" value="${UI.esc(p.category)}" required />
-          <datalist id="dl-inv-cats">${categories.map((c) => `<option value="${UI.esc(c)}"></option>`).join('')}</datalist>
+          <div class="input-group">
+            <select class="form-select" name="category" id="inv-prod-cat-select" required>
+              ${categories.map((c) => `<option value="${UI.esc(c)}" ${String(p.category || '').toLowerCase() === c.toLowerCase() ? 'selected' : ''}>${UI.esc(c)}</option>`).join('')}
+              ${(p.category && !categories.some((c) => c.toLowerCase() === String(p.category).toLowerCase())) ? `<option value="${UI.esc(p.category)}" selected>${UI.esc(p.category)}</option>` : ''}
+            </select>
+            <button type="button" class="btn btn-outline-primary" id="btn-quick-add-inv-cat" title="Add category"><i class="bi bi-plus-lg"></i></button>
+          </div>
+          <div class="input-group mt-2 d-none" id="quick-inv-cat-box">
+            <input type="text" class="form-control" id="quick-inv-cat-input" placeholder="New category name" />
+            <button type="button" class="btn btn-success" id="quick-inv-cat-save"><i class="bi bi-check-lg"></i></button>
+            <button type="button" class="btn btn-outline-secondary" id="quick-inv-cat-cancel"><i class="bi bi-x-lg"></i></button>
+          </div>
         </div>
         <div class="col-md-4">
           <label class="form-label fw-semibold">Unit *</label>
@@ -435,6 +506,38 @@ App.registerView('inventory', {
         <button class="btn btn-secondary px-4" data-bs-dismiss="modal">Cancel</button>
         <button class="btn btn-primary px-4 fw-semibold" id="inv-prod-save"><i class="bi bi-check-lg me-1"></i> Save Product</button>
       `
+    });
+
+    const catToggle = modalEl.querySelector('#btn-quick-add-inv-cat');
+    const catBox = modalEl.querySelector('#quick-inv-cat-box');
+    const catInput = modalEl.querySelector('#quick-inv-cat-input');
+    const catSave = modalEl.querySelector('#quick-inv-cat-save');
+    const catCancel = modalEl.querySelector('#quick-inv-cat-cancel');
+    const catSel = modalEl.querySelector('#inv-prod-cat-select');
+    const closeCatBox = () => { catBox.classList.add('d-none'); catInput.value = ''; };
+    const doSaveCat = async () => {
+      const name = catInput.value.trim();
+      if (!name) { catInput.focus(); return; }
+      catSave.disabled = true;
+      try {
+        const added = await API.call('addInventoryCategory', name);
+        const opt = document.createElement('option');
+        opt.value = added.name;
+        opt.textContent = added.name;
+        opt.selected = true;
+        catSel.appendChild(opt);
+        if (!categories.includes(added.name)) categories.push(added.name);
+        UI.toast(`Category "${added.name}" added.`);
+        closeCatBox();
+      } catch (err) { UI.toast(err.message, 'danger'); }
+      finally { catSave.disabled = false; }
+    };
+    catToggle.addEventListener('click', () => { catBox.classList.toggle('d-none'); if (!catBox.classList.contains('d-none')) catInput.focus(); });
+    catSave.addEventListener('click', doSaveCat);
+    catCancel.addEventListener('click', closeCatBox);
+    catInput.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') { ev.preventDefault(); doSaveCat(); }
+      if (ev.key === 'Escape') { ev.preventDefault(); closeCatBox(); }
     });
 
     modalEl.querySelector('#inv-prod-save').addEventListener('click', async () => {

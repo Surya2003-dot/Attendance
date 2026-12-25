@@ -23,12 +23,49 @@ class InventoryService {
   }
 
   getCategories() {
-    const rows = this.dbManager.getDb().prepare(
-      "SELECT DISTINCT TRIM(category) AS name FROM inventory_products WHERE category IS NOT NULL AND TRIM(category) <> ''"
-    ).all();
-    const set = new Set(DEFAULT_CATEGORIES);
-    for (const r of rows) set.add(r.name);
-    return [...set].sort((a, b) => a.localeCompare(b));
+    const rows = this.dbManager.getDb().prepare(`
+      SELECT name FROM inventory_categories
+      UNION
+      SELECT DISTINCT TRIM(category) AS name FROM inventory_products WHERE category IS NOT NULL AND TRIM(category) <> ''
+      ORDER BY name COLLATE NOCASE ASC
+    `).all();
+    return rows.map((r) => r.name);
+  }
+
+  listCategories() {
+    return this.dbManager.getDb().prepare(`
+      SELECT c.id, c.name,
+             (SELECT COUNT(*) FROM inventory_products p WHERE TRIM(p.category) = c.name COLLATE NOCASE) AS product_count
+      FROM inventory_categories c
+      ORDER BY c.name COLLATE NOCASE ASC
+    `).all();
+  }
+
+  addCategory(name) {
+    const clean = String(name || '').trim();
+    if (!clean) throw new Error('Category name is required.');
+    const db = this.dbManager.getDb();
+    try {
+      const info = db.prepare('INSERT INTO inventory_categories (name) VALUES (?)').run(clean);
+      return { id: Number(info.lastInsertRowid), name: clean, product_count: 0 };
+    } catch (err) {
+      if (String(err.message).includes('UNIQUE constraint')) {
+        throw new Error(`Category "${clean}" already exists.`);
+      }
+      throw err;
+    }
+  }
+
+  deleteCategory(id) {
+    const db = this.dbManager.getDb();
+    const row = db.prepare('SELECT id, name FROM inventory_categories WHERE id = ?').get(Number(id));
+    if (!row) throw new Error('Category not found.');
+    const used = db.prepare('SELECT COUNT(*) AS cnt FROM inventory_products WHERE TRIM(category) = ? COLLATE NOCASE').get(row.name).cnt;
+    if (used > 0) {
+      throw new Error(`Cannot delete "${row.name}": ${used} product(s) are assigned to it.`);
+    }
+    db.prepare('DELETE FROM inventory_categories WHERE id = ?').run(row.id);
+    return { deleted: true };
   }
 
   listProducts({ includeInactive = true, search = '', category = 'all', lowStockOnly = false } = {}) {
@@ -105,6 +142,8 @@ class InventoryService {
     if (!Number.isFinite(minStock) || !Number.isFinite(unitPrice)) {
       throw new Error('Minimum stock and unit price must be valid numbers.');
     }
+
+    db.prepare('INSERT OR IGNORE INTO inventory_categories (name) VALUES (?)').run(category);
 
     try {
       if (data.id) {
@@ -296,6 +335,8 @@ class InventoryService {
     ];
 
     const tx = db.transaction(() => {
+      const insCat = db.prepare('INSERT OR IGNORE INTO inventory_categories (name) VALUES (?)');
+      for (const c of DEFAULT_CATEGORIES) insCat.run(c);
       const insProd = db.prepare(`
         INSERT INTO inventory_products (sku, name, category, unit, current_stock, min_stock, unit_price, location, supplier, notes, is_active)
         VALUES (@sku, @name, @category, @unit, @opening_stock, @min_stock, @unit_price, @location, @supplier, '', 1)

@@ -566,6 +566,21 @@ function registerIpcHandlers({
     return inventoryService.getCategories();
   });
 
+  handle('inventory:listCategories', () => {
+    authManager.requireAuth();
+    return inventoryService.listCategories();
+  });
+
+  handle('inventory:addCategory', ({ name }) => {
+    authManager.requireRole(['admin']);
+    return inventoryService.addCategory(name);
+  });
+
+  handle('inventory:deleteCategory', ({ id }) => {
+    authManager.requireRole(['admin']);
+    return inventoryService.deleteCategory(id);
+  });
+
   handle('inventory:saveProduct', (data) => {
     const user = authManager.requireRole(['admin']);
     return inventoryService.saveProduct(data, user.id);

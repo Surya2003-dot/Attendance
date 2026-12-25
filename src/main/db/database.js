@@ -216,6 +216,17 @@ class DatabaseManager {
       // Sync boarding_places master table after backfill
       const allBps = this.db.prepare("SELECT DISTINCT TRIM(boarding_place) AS name FROM employees WHERE boarding_place IS NOT NULL AND TRIM(boarding_place) <> ''").all();
       for (const r of allBps) insertBp.run(r.name);
+
+      // Seed inventory_categories master table
+      const insertInvCat = this.db.prepare('INSERT OR IGNORE INTO inventory_categories (name) VALUES (?)');
+      const invCatCount = this.db.prepare('SELECT COUNT(*) AS cnt FROM inventory_categories').get().cnt;
+      if (invCatCount === 0) {
+        for (const c of ['Raw Material', 'Finished Goods', 'Spare Parts', 'Consumables', 'Packaging', 'Tools']) {
+          insertInvCat.run(c);
+        }
+      }
+      const existingInvCats = this.db.prepare("SELECT DISTINCT TRIM(category) AS name FROM inventory_products WHERE category IS NOT NULL AND TRIM(category) <> ''").all();
+      for (const r of existingInvCats) insertInvCat.run(r.name);
     });
     seedMastersTx();
   }

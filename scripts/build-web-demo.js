@@ -187,6 +187,7 @@ function buildSnapshot() {
     reports,
     inventoryProducts: inventoryService.listProducts({ includeInactive: true }),
     inventoryCategories: inventoryService.getCategories(),
+    inventoryCategoryItems: inventoryService.listCategories(),
     inventoryMovements: inventoryService.listMovements({ limit: 300 })
   };
 
@@ -261,11 +262,11 @@ function buildDocs() {
   );
   html = html.replace(
     '<script src="js/views/inventory.js"></script>',
-    '<script src="js/views/inventory.js?v=9"></script>'
+    '<script src="js/views/inventory.js?v=10"></script>'
   );
   html = html.replace(
     '<script src="js/api.js"></script>',
-    '<script src="js/demo-data.js?v=9"></script>\n  <script src="js/demo-preload.js?v=9"></script>\n  <script src="js/api.js"></script>'
+    '<script src="js/demo-data.js?v=10"></script>\n  <script src="js/demo-preload.js?v=10"></script>\n  <script src="js/api.js"></script>'
   );
   // Add friendly demo footer notice inside login card
   html = html.replace(

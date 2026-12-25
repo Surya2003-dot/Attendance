@@ -39,6 +39,7 @@
     reports: clone(DATA.reports || {}),
     inventoryProducts: clone(DATA.inventoryProducts || []),
     inventoryCategories: clone(DATA.inventoryCategories || ['Raw Material', 'Finished Goods', 'Spare Parts', 'Consumables', 'Packaging', 'Tools']),
+    inventoryCategoryItems: clone(DATA.inventoryCategoryItems || []),
     inventoryMovements: clone(DATA.inventoryMovements || []),
     nextId: 9000
   };
@@ -533,7 +534,34 @@
     restoreDatabase: () => fail('SQLite restore (.db) is only available in the Windows desktop app.'),
 
     // Inventory & Stock Maintenance
-    getInventoryCategories: () => ok([...new Set([...state.inventoryCategories, ...state.inventoryProducts.map((p) => p.category).filter(Boolean)])].sort()),
+    getInventoryCategories: () => ok([...new Set([
+      ...state.inventoryCategoryItems.map((c) => c.name),
+      ...state.inventoryCategories,
+      ...state.inventoryProducts.map((p) => p.category).filter(Boolean)
+    ])].sort()),
+    listInventoryCategories: () => ok(state.inventoryCategoryItems.map((c) => ({
+      ...c,
+      product_count: state.inventoryProducts.filter((p) => String(p.category || '').trim().toLowerCase() === String(c.name).toLowerCase()).length
+    }))),
+    addInventoryCategory: (name) => {
+      const trimmed = String(name || '').trim();
+      if (!trimmed) return fail('Category name is required.');
+      if (state.inventoryCategoryItems.some((c) => c.name.toLowerCase() === trimmed.toLowerCase())) {
+        return fail(`Category "${trimmed}" already exists.`);
+      }
+      const item = { id: newId(), name: trimmed, product_count: 0 };
+      state.inventoryCategoryItems.push(item);
+      state.inventoryCategoryItems.sort((a, b) => a.name.localeCompare(b.name));
+      return ok(item);
+    },
+    deleteInventoryCategory: (id) => {
+      const row = state.inventoryCategoryItems.find((c) => Number(c.id) === Number(id));
+      if (!row) return fail('Category not found.');
+      const used = state.inventoryProducts.filter((p) => String(p.category || '').trim().toLowerCase() === String(row.name).toLowerCase()).length;
+      if (used > 0) return fail(`Cannot delete "${row.name}": ${used} product(s) are assigned to it.`);
+      state.inventoryCategoryItems = state.inventoryCategoryItems.filter((c) => Number(c.id) !== Number(id));
+      return ok({ deleted: true });
+    },
     getInventorySummary: () => {
       const active = state.inventoryProducts.filter((p) => p.is_active);
       return ok({
