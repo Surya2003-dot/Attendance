@@ -143,7 +143,7 @@ window.App = {
         if (res.ok) {
           UI.toast(res.message, 'success');
           const pill = document.getElementById('sync-status-pill');
-          if (pill) pill.innerHTML = `<i class="bi bi-circle-fill text-success me-1" style="font-size:0.5rem"></i> Last Sync: ${new Date().toLocaleTimeString()}`;
+          if (pill) pill.innerHTML = `<i class="bi bi-circle-fill text-success me-1" style="font-size:0.5rem"></i> Last Sync: ${new Date().toLocaleTimeString([], { hour12: true, hour: '2-digit', minute: '2-digit' })}`;
           this.navigate(this.currentRoute);
         } else {
           UI.toast(res.message, 'danger');
@@ -160,7 +160,7 @@ window.App = {
   startClock() {
     const el = document.getElementById('topbar-clock');
     const tick = () => {
-      if (el) el.textContent = new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+      if (el) el.textContent = new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short', hour12: true });
     };
     tick();
     setInterval(tick, 30000);

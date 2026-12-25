@@ -27,6 +27,7 @@ const { AttendanceService } = require('../src/main/services/attendance-service')
 const { PayrollService } = require('../src/main/services/payroll-service');
 const { ReportService } = require('../src/main/services/report-service');
 const { EsslService } = require('../src/main/device/essl-service');
+const { InventoryService } = require('../src/main/services/inventory-service');
 const { formatDate, getDateRange } = require('../src/main/services/attendance-engine');
 
 function copyDirRecursive(src, dest) {
@@ -53,8 +54,10 @@ function buildSnapshot() {
   const payrollService = new PayrollService(dbManager, settingsService, attendanceService);
   const reportService = new ReportService(dbManager, settingsService, attendanceService, payrollService);
   const esslService = new EsslService(dbManager, settingsService, attendanceService);
+  const inventoryService = new InventoryService(dbManager);
 
   seedFullDemoDataset({ dbManager, settingsService, attendanceService, payrollService, force: true });
+  inventoryService.seedDemoInventoryIfEmpty();
 
   const todayStr = formatDate(new Date());
   const startDate = '2026-10-01';
@@ -181,7 +184,10 @@ function buildSnapshot() {
     dashboardStats: attendanceService.getDashboardStats(todayStr),
     dailyAttendanceByDate,
     payrollRuns,
-    reports
+    reports,
+    inventoryProducts: inventoryService.listProducts({ includeInactive: true }),
+    inventoryCategories: inventoryService.getCategories(),
+    inventoryMovements: inventoryService.listMovements({ limit: 300 })
   };
 
   dbManager.close();
@@ -254,8 +260,12 @@ function buildDocs() {
     '<script src="js/views/payroll.js?v=4"></script>'
   );
   html = html.replace(
+    '<script src="js/views/inventory.js"></script>',
+    '<script src="js/views/inventory.js?v=9"></script>'
+  );
+  html = html.replace(
     '<script src="js/api.js"></script>',
-    '<script src="js/demo-data.js?v=7"></script>\n  <script src="js/demo-preload.js?v=7"></script>\n  <script src="js/api.js"></script>'
+    '<script src="js/demo-data.js?v=9"></script>\n  <script src="js/demo-preload.js?v=9"></script>\n  <script src="js/api.js"></script>'
   );
   // Add friendly demo footer notice inside login card
   html = html.replace(

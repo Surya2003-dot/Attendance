@@ -19,6 +19,7 @@ function registerIpcHandlers({
   reportService,
   exportService,
   esslService,
+  inventoryService,
   restartAutoSync
 }) {
   // Helper: wrap every IPC handler with consistent { ok, data, error } response
@@ -547,6 +548,42 @@ function registerIpcHandlers({
     });
     if (openRes.canceled || !openRes.filePaths.length) return { canceled: true };
     return dbManager.restoreFrom(openRes.filePaths[0]);
+  });
+
+  // ---- Inventory & Stock Maintenance ----
+  handle('inventory:listProducts', (opts) => {
+    authManager.requireAuth();
+    return inventoryService.listProducts(opts);
+  });
+
+  handle('inventory:summary', () => {
+    authManager.requireAuth();
+    return inventoryService.getSummary();
+  });
+
+  handle('inventory:categories', () => {
+    authManager.requireAuth();
+    return inventoryService.getCategories();
+  });
+
+  handle('inventory:saveProduct', (data) => {
+    const user = authManager.requireRole(['admin']);
+    return inventoryService.saveProduct(data, user.id);
+  });
+
+  handle('inventory:toggleActive', ({ id, isActive }) => {
+    authManager.requireRole(['admin']);
+    return inventoryService.toggleProductActive(id, isActive);
+  });
+
+  handle('inventory:adjustStock', (data) => {
+    const user = authManager.requireRole(['admin']);
+    return inventoryService.adjustStock(data, user.id);
+  });
+
+  handle('inventory:listMovements', (opts) => {
+    authManager.requireAuth();
+    return inventoryService.listMovements(opts);
   });
 }
 

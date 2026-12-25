@@ -95,6 +95,15 @@ const api = {
   backupDatabase: () => ipcRenderer.invoke('db:backup'),
   restoreDatabase: () => ipcRenderer.invoke('db:restore'),
 
+  // Inventory & Stock Maintenance
+  listInventoryProducts: (opts) => ipcRenderer.invoke('inventory:listProducts', opts),
+  getInventorySummary: () => ipcRenderer.invoke('inventory:summary'),
+  getInventoryCategories: () => ipcRenderer.invoke('inventory:categories'),
+  saveInventoryProduct: (data) => ipcRenderer.invoke('inventory:saveProduct', data),
+  toggleInventoryProductActive: (id, isActive) => ipcRenderer.invoke('inventory:toggleActive', { id, isActive }),
+  adjustInventoryStock: (data) => ipcRenderer.invoke('inventory:adjustStock', data),
+  listInventoryMovements: (opts) => ipcRenderer.invoke('inventory:listMovements', opts),
+
   // Main -> Renderer push events
   onAutoSyncCompleted: (callback) => {
     const listener = (_event, payload) => callback(payload);

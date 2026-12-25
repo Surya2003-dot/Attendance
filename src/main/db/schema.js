@@ -308,6 +308,41 @@ CREATE TABLE IF NOT EXISTS device_sync_logs (
   started_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
   finished_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
+
+CREATE TABLE IF NOT EXISTS inventory_products (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  sku TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'Raw Material',
+  unit TEXT NOT NULL DEFAULT 'Pcs',
+  current_stock REAL NOT NULL DEFAULT 0,
+  min_stock REAL NOT NULL DEFAULT 0,
+  unit_price REAL NOT NULL DEFAULT 0,
+  location TEXT DEFAULT '',
+  supplier TEXT DEFAULT '',
+  notes TEXT DEFAULT '',
+  is_active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE TABLE IF NOT EXISTS inventory_movements (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL REFERENCES inventory_products(id) ON DELETE CASCADE,
+  movement_type TEXT NOT NULL CHECK (movement_type IN ('IN', 'OUT', 'ADJUST')),
+  quantity REAL NOT NULL,
+  before_stock REAL NOT NULL,
+  after_stock REAL NOT NULL,
+  unit_price REAL NOT NULL DEFAULT 0,
+  reference_no TEXT DEFAULT '',
+  reason TEXT NOT NULL DEFAULT '',
+  movement_date TEXT NOT NULL,
+  performed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_inv_movements_prod_date
+  ON inventory_movements(product_id, movement_date DESC, id DESC);
 `;
 
 const DEFAULT_SETTINGS = {

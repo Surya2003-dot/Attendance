@@ -15,6 +15,7 @@ const { PayrollService } = require('./services/payroll-service');
 const { ReportService } = require('./services/report-service');
 const { ExportService } = require('./services/export-service');
 const { EsslService } = require('./device/essl-service');
+const { InventoryService } = require('./services/inventory-service');
 const { registerIpcHandlers } = require('./ipc/handlers');
 
 let mainWindow = null;
@@ -98,12 +99,20 @@ if (!gotLock) {
     const reportService = new ReportService(dbManager, settingsService, attendanceService, payrollService);
     const exportService = new ExportService();
     esslService = new EsslService(dbManager, settingsService, attendanceService);
+    const inventoryService = new InventoryService(dbManager);
 
     // Seed 30 demo manufacturing employees + Oct–Dec 2026 attendance, holidays, leaves, gate passes & payrolls (once)
     try {
       seedFullDemoDataset({ dbManager, settingsService, attendanceService, payrollService });
     } catch (err) {
       console.error('[demo-seed]', err.message);
+    }
+
+    // Seed demo manufacturing inventory products & stock history (once)
+    try {
+      inventoryService.seedDemoInventoryIfEmpty();
+    } catch (err) {
+      console.error('[inventory-seed]', err.message);
     }
 
     registerIpcHandlers({
@@ -119,6 +128,7 @@ if (!gotLock) {
       reportService,
       exportService,
       esslService,
+      inventoryService,
       restartAutoSync
     });
 

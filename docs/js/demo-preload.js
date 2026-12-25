@@ -37,6 +37,9 @@
     dailyAttendanceByDate: clone(DATA.dailyAttendanceByDate || {}),
     payrollRuns: clone(DATA.payrollRuns || {}),
     reports: clone(DATA.reports || {}),
+    inventoryProducts: clone(DATA.inventoryProducts || []),
+    inventoryCategories: clone(DATA.inventoryCategories || ['Raw Material', 'Finished Goods', 'Spare Parts', 'Consumables', 'Packaging', 'Tools']),
+    inventoryMovements: clone(DATA.inventoryMovements || []),
     nextId: 9000
   };
 
@@ -528,6 +531,105 @@
     },
     backupDatabase: () => fail('SQLite backup (.db) is only available in the Windows desktop app.'),
     restoreDatabase: () => fail('SQLite restore (.db) is only available in the Windows desktop app.'),
+
+    // Inventory & Stock Maintenance
+    getInventoryCategories: () => ok([...new Set([...state.inventoryCategories, ...state.inventoryProducts.map((p) => p.category).filter(Boolean)])].sort()),
+    getInventorySummary: () => {
+      const active = state.inventoryProducts.filter((p) => p.is_active);
+      return ok({
+        totalProducts: state.inventoryProducts.length,
+        activeProducts: active.length,
+        totalUnits: Math.round(active.reduce((s, p) => s + Number(p.current_stock || 0), 0) * 1000) / 1000,
+        totalValue: Math.round(active.reduce((s, p) => s + Number(p.current_stock || 0) * Number(p.unit_price || 0), 0) * 100) / 100,
+        lowStockCount: active.filter((p) => Number(p.current_stock || 0) > 0 && Number(p.current_stock || 0) <= Number(p.min_stock || 0)).length,
+        outOfStockCount: active.filter((p) => Number(p.current_stock || 0) <= 0).length,
+        movementCount: state.inventoryMovements.length
+      });
+    },
+    listInventoryProducts: (opts = {}) => {
+      const q = String(opts.search || '').trim().toLowerCase();
+      return ok(state.inventoryProducts
+        .filter((p) => {
+          if (!opts.includeInactive && !p.is_active) return false;
+          if (opts.category && opts.category !== 'all' && String(p.category).toLowerCase() !== String(opts.category).toLowerCase()) return false;
+          if (opts.lowStockOnly && !(p.is_active && Number(p.current_stock || 0) <= Number(p.min_stock || 0))) return false;
+          if (q && !`${p.sku} ${p.name} ${p.category} ${p.location || ''} ${p.supplier || ''}`.toLowerCase().includes(q)) return false;
+          return true;
+        })
+        .map((p) => ({
+          ...p,
+          stock_value: Math.round(Number(p.current_stock || 0) * Number(p.unit_price || 0) * 100) / 100
+        })));
+    },
+    saveInventoryProduct: (data) => {
+      const sku = String(data.sku || '').trim().toUpperCase();
+      const name = String(data.name || '').trim();
+      if (!sku || !name) return fail('Product SKU and name are required.');
+      if (data.id) {
+        const idx = state.inventoryProducts.findIndex((p) => Number(p.id) === Number(data.id));
+        if (idx >= 0) {
+          state.inventoryProducts[idx] = { ...state.inventoryProducts[idx], ...data, sku, name, min_stock: Number(data.min_stock || 0), unit_price: Number(data.unit_price || 0), is_active: data.is_active === false || data.is_active === 0 ? 0 : 1 };
+          return ok(state.inventoryProducts[idx]);
+        }
+      }
+      if (state.inventoryProducts.some((p) => p.sku.toUpperCase() === sku)) return fail(`Product SKU "${sku}" already exists.`);
+      const opening = Math.max(0, Number(data.opening_stock || 0));
+      const prod = {
+        id: newId(), sku, name, category: data.category || 'Raw Material', unit: data.unit || 'Pcs',
+        current_stock: opening, min_stock: Math.max(0, Number(data.min_stock || 0)),
+        unit_price: Math.max(0, Number(data.unit_price || 0)), location: data.location || '',
+        supplier: data.supplier || '', notes: data.notes || '', is_active: data.is_active === false || data.is_active === 0 ? 0 : 1
+      };
+      state.inventoryProducts.push(prod);
+      if (opening > 0) {
+        state.inventoryMovements.unshift({
+          id: newId(), product_id: prod.id, sku: prod.sku, product_name: prod.name, unit: prod.unit, category: prod.category,
+          movement_type: 'IN', quantity: opening, before_stock: 0, after_stock: opening, unit_price: prod.unit_price,
+          reference_no: 'OPENING', reason: 'Opening stock balance', movement_date: new Date().toISOString().slice(0, 10),
+          performed_by_name: sessionUser ? sessionUser.full_name : 'Admin', created_at: new Date().toISOString().slice(0, 19).replace('T', ' ')
+        });
+      }
+      return ok(prod);
+    },
+    toggleInventoryProductActive: (id, isActive) => {
+      const p = state.inventoryProducts.find((x) => Number(x.id) === Number(id));
+      if (p) p.is_active = isActive ? 1 : 0;
+      return ok(p);
+    },
+    adjustInventoryStock: (data) => {
+      const prod = state.inventoryProducts.find((x) => Number(x.id) === Number(data.product_id));
+      if (!prod) return fail('Product not found.');
+      const type = String(data.movement_type || 'IN').toUpperCase();
+      const qty = Number(data.quantity);
+      const before = Number(prod.current_stock || 0);
+      if (!Number.isFinite(qty) || ((type === 'IN' || type === 'OUT') && qty <= 0)) return fail('Enter a valid positive quantity.');
+      let after = before;
+      let logged = qty;
+      if (type === 'IN') after = before + qty;
+      else if (type === 'OUT') {
+        if (qty > before) return fail(`Insufficient stock for "${prod.name}". Available: ${before} ${prod.unit}.`);
+        after = before - qty;
+      } else {
+        after = Math.max(0, qty);
+        logged = after - before;
+      }
+      prod.current_stock = Math.round(after * 1000) / 1000;
+      const mov = {
+        id: newId(), product_id: prod.id, sku: prod.sku, product_name: prod.name, unit: prod.unit, category: prod.category,
+        movement_type: type, quantity: Math.round(logged * 1000) / 1000, before_stock: before, after_stock: prod.current_stock,
+        unit_price: data.unit_price ? Number(data.unit_price) : prod.unit_price, reference_no: data.reference_no || '',
+        reason: data.reason || '', movement_date: data.movement_date || new Date().toISOString().slice(0, 10),
+        performed_by_name: sessionUser ? sessionUser.full_name : 'Admin', created_at: new Date().toISOString().slice(0, 19).replace('T', ' ')
+      };
+      state.inventoryMovements.unshift(mov);
+      return ok({ movement: mov, product: prod });
+    },
+    listInventoryMovements: (opts = {}) => ok(state.inventoryMovements.filter((m) => {
+      if (opts.productId && opts.productId !== 'all' && Number(m.product_id) !== Number(opts.productId)) return false;
+      if (opts.type && opts.type !== 'all' && m.movement_type !== String(opts.type).toUpperCase()) return false;
+      if (opts.month && !String(m.movement_date || '').startsWith(opts.month)) return false;
+      return true;
+    })),
 
     onAutoSyncCompleted: () => () => {},
     onFingerprintTestEvent: (cb) => {
