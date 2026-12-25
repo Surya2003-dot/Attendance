@@ -561,20 +561,34 @@ App.registerView('inventory', {
   },
 
   openStockModal(product, defaultType, allProducts, container) {
-    if (!allProducts || allProducts.length === 0) {
-      UI.toast('Please add a product first.', 'warning');
+    const activeProducts = (allProducts || []).filter((x) => x.is_active);
+    if (activeProducts.length === 0) {
+      UI.toast('Please add an active product first.', 'warning');
       return;
     }
-    const selectedId = product ? product.id : allProducts[0].id;
+    const initialProd = (product && activeProducts.some((x) => Number(x.id) === Number(product.id)))
+      ? activeProducts.find((x) => Number(x.id) === Number(product.id))
+      : activeProducts[0];
+    const formatProdLabel = (x) => `${x.sku} — ${x.name} (${this.fmtQty(x.current_stock, x.unit)})`;
     const cur = App.company.currencySymbol;
 
     const bodyHtml = `
       <form id="inv-stock-form" class="row g-3">
         <div class="col-12">
-          <label class="form-label fw-semibold">Product *</label>
-          <select class="form-select" name="product_id" id="inv-stk-prod" required>
-            ${allProducts.filter((x) => x.is_active).map((x) => `<option value="${x.id}" ${Number(x.id) === Number(selectedId) ? 'selected' : ''}>${UI.esc(x.sku)} — ${UI.esc(x.name)} (${UI.esc(this.fmtQty(x.current_stock, x.unit))})</option>`).join('')}
-          </select>
+          <label class="form-label fw-semibold">Product * <span class="text-muted fw-normal small">(Click dropdown &amp; type SKU, name, or category to search)</span></label>
+          <input type="hidden" name="product_id" id="inv-stk-prod" value="${initialProd.id}" />
+          <div class="sc-combo" id="inv-stk-combo">
+            <div class="sc-combo-input-wrap">
+              <input type="text" class="form-control sc-combo-input fw-semibold" id="inv-stk-search" autocomplete="off"
+                placeholder="Search product by SKU, name, or category..."
+                value="${UI.esc(formatProdLabel(initialProd))}" />
+              <div class="sc-combo-actions">
+                <button type="button" class="sc-combo-clear" id="inv-stk-clear" title="Clear &amp; search"><i class="bi bi-x-lg"></i></button>
+                <button type="button" class="sc-combo-toggle" id="inv-stk-toggle" title="Open product list"><i class="bi bi-chevron-down"></i></button>
+              </div>
+            </div>
+            <div class="sc-combo-menu d-none" id="inv-stk-menu"></div>
+          </div>
         </div>
         <div class="col-md-6">
           <label class="form-label fw-semibold">Transaction Type *</label>
@@ -612,7 +626,7 @@ App.registerView('inventory', {
 
     const modalEl = UI.showModal({
       title: defaultType === 'OUT' ? 'Stock OUT — Deduct Inventory' : (defaultType === 'ADJUST' ? 'Stock Adjustment / Audit' : 'Stock IN — Add Inventory'),
-      size: 'modal-md',
+      size: 'modal-lg',
       bodyHtml,
       footerHtml: `
         <button class="btn btn-secondary px-4" data-bs-dismiss="modal">Cancel</button>
@@ -620,7 +634,12 @@ App.registerView('inventory', {
       `
     });
 
-    const prodSel = modalEl.querySelector('#inv-stk-prod');
+    const prodHidden = modalEl.querySelector('#inv-stk-prod');
+    const comboWrap = modalEl.querySelector('#inv-stk-combo');
+    const searchInput = modalEl.querySelector('#inv-stk-search');
+    const clearBtn = modalEl.querySelector('#inv-stk-clear');
+    const toggleBtn = modalEl.querySelector('#inv-stk-toggle');
+    const menuEl = modalEl.querySelector('#inv-stk-menu');
     const typeSel = modalEl.querySelector('#inv-stk-type');
     const qtyInput = modalEl.querySelector('#inv-stk-qty');
     const qtyLabel = modalEl.querySelector('#inv-stk-qty-label');
@@ -628,13 +647,22 @@ App.registerView('inventory', {
     const priceInput = modalEl.querySelector('#inv-stk-price');
     const saveBtn = modalEl.querySelector('#inv-stk-save');
 
+    let selectedProduct = initialProd;
+    let filteredList = [...activeProducts];
+    let highlightIdx = -1;
+
     const updatePreview = () => {
-      const prod = allProducts.find((x) => x.id === Number(prodSel.value));
-      if (!prod) return;
+      const prod = selectedProduct;
+      if (!prod) {
+        preview.style.background = '#fff7ed';
+        preview.style.borderColor = '#fdba74';
+        preview.innerHTML = '<span class="text-warning-emphasis"><i class="bi bi-search me-1"></i>Please select a product from the dropdown list above.</span>';
+        return;
+      }
       const before = Number(prod.current_stock || 0);
       const qty = Number(qtyInput.value || 0);
       const t = typeSel.value;
-      if (!priceInput.value) priceInput.placeholder = String(prod.unit_price || 0);
+      priceInput.placeholder = String(prod.unit_price || 0);
 
       if (t === 'IN') qtyLabel.textContent = `Quantity to Add (${prod.unit}) *`;
       else if (t === 'OUT') qtyLabel.textContent = `Quantity to Deduct (${prod.unit}) *`;
@@ -655,12 +683,153 @@ App.registerView('inventory', {
           </div>`;
     };
 
-    prodSel.addEventListener('change', updatePreview);
+    const renderMenu = (query = '') => {
+      const q = String(query || '').trim().toLowerCase();
+      filteredList = q
+        ? activeProducts.filter((x) => `${x.sku} ${x.name} ${x.category} ${x.location || ''} ${x.supplier || ''}`.toLowerCase().includes(q))
+        : [...activeProducts];
+
+      if (filteredList.length === 0) {
+        menuEl.innerHTML = '<div class="sc-combo-empty"><i class="bi bi-search me-1"></i>No matching products found.</div>';
+        highlightIdx = -1;
+        return;
+      }
+
+      menuEl.innerHTML = filteredList.map((x, idx) => {
+        const isSel = selectedProduct && Number(x.id) === Number(selectedProduct.id);
+        const isLow = Number(x.current_stock || 0) <= Number(x.min_stock || 0);
+        return `
+          <button type="button" class="sc-combo-item ${isSel ? 'selected' : ''} ${idx === highlightIdx ? 'active' : ''}" data-pick-prod="${x.id}">
+            <div>
+              <div>
+                <span class="badge bg-light text-dark border me-1" style="font-size:0.75rem;">${UI.esc(x.sku)}</span>
+                <strong style="color:#0f285c;">${UI.esc(x.name)}</strong>
+              </div>
+              <div class="small text-muted">${UI.esc(x.category)}${x.location ? ` &bull; ${UI.esc(x.location)}` : ''}</div>
+            </div>
+            <div class="text-end text-nowrap">
+              <div class="fw-bold ${isLow ? 'text-danger' : 'text-success'}">${UI.esc(this.fmtQty(x.current_stock, x.unit))}</div>
+              <div class="small text-muted">${UI.fmtMoney(x.unit_price, cur)}/${UI.esc(x.unit)}</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      menuEl.querySelectorAll('[data-pick-prod]').forEach((btn) => {
+        btn.addEventListener('mousedown', (ev) => {
+          ev.preventDefault();
+          const picked = activeProducts.find((x) => Number(x.id) === Number(btn.getAttribute('data-pick-prod')));
+          if (picked) selectProduct(picked);
+        });
+      });
+    };
+
+    const openMenu = (showAll = false) => {
+      const q = showAll ? '' : (selectedProduct && searchInput.value === formatProdLabel(selectedProduct) ? '' : searchInput.value);
+      highlightIdx = -1;
+      renderMenu(q);
+      menuEl.classList.remove('d-none');
+    };
+
+    const closeMenu = () => {
+      menuEl.classList.add('d-none');
+      if (selectedProduct) searchInput.value = formatProdLabel(selectedProduct);
+    };
+
+    const selectProduct = (prod) => {
+      selectedProduct = prod;
+      prodHidden.value = String(prod.id);
+      searchInput.value = formatProdLabel(prod);
+      menuEl.classList.add('d-none');
+      updatePreview();
+    };
+
+    searchInput.addEventListener('focus', () => {
+      searchInput.select();
+      openMenu(true);
+    });
+    searchInput.addEventListener('click', () => openMenu(false));
+    searchInput.addEventListener('input', () => {
+      selectedProduct = null;
+      prodHidden.value = '';
+      highlightIdx = 0;
+      renderMenu(searchInput.value);
+      menuEl.classList.remove('d-none');
+      updatePreview();
+    });
+    searchInput.addEventListener('keydown', (ev) => {
+      if (menuEl.classList.contains('d-none') && (ev.key === 'ArrowDown' || ev.key === 'Enter')) {
+        ev.preventDefault();
+        openMenu(false);
+        return;
+      }
+      if (ev.key === 'ArrowDown') {
+        ev.preventDefault();
+        if (filteredList.length) {
+          highlightIdx = (highlightIdx + 1) % filteredList.length;
+          renderMenu(searchInput.value === (selectedProduct ? formatProdLabel(selectedProduct) : '') ? '' : searchInput.value);
+          const activeItem = menuEl.querySelector('.sc-combo-item.active');
+          if (activeItem && activeItem.scrollIntoView) activeItem.scrollIntoView({ block: 'nearest' });
+        }
+      } else if (ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        if (filteredList.length) {
+          highlightIdx = (highlightIdx - 1 + filteredList.length) % filteredList.length;
+          renderMenu(searchInput.value === (selectedProduct ? formatProdLabel(selectedProduct) : '') ? '' : searchInput.value);
+          const activeItem = menuEl.querySelector('.sc-combo-item.active');
+          if (activeItem && activeItem.scrollIntoView) activeItem.scrollIntoView({ block: 'nearest' });
+        }
+      } else if (ev.key === 'Enter') {
+        if (!menuEl.classList.contains('d-none')) {
+          ev.preventDefault();
+          const pick = filteredList[highlightIdx >= 0 ? highlightIdx : 0];
+          if (pick) selectProduct(pick);
+        }
+      } else if (ev.key === 'Escape') {
+        if (!menuEl.classList.contains('d-none')) {
+          ev.stopPropagation();
+          closeMenu();
+        }
+      }
+    });
+
+    clearBtn.addEventListener('click', () => {
+      selectedProduct = null;
+      prodHidden.value = '';
+      searchInput.value = '';
+      searchInput.focus();
+      openMenu(true);
+      updatePreview();
+    });
+
+    toggleBtn.addEventListener('click', () => {
+      if (menuEl.classList.contains('d-none')) {
+        searchInput.focus();
+        openMenu(true);
+      } else {
+        closeMenu();
+      }
+    });
+
+    const onOutsideClick = (ev) => {
+      if (!comboWrap.contains(ev.target)) {
+        closeMenu();
+      }
+    };
+    modalEl.addEventListener('click', onOutsideClick);
+    modalEl.addEventListener('hidden.bs.modal', () => modalEl.removeEventListener('click', onOutsideClick), { once: true });
+
     typeSel.addEventListener('change', updatePreview);
     qtyInput.addEventListener('input', updatePreview);
     updatePreview();
 
     saveBtn.addEventListener('click', async () => {
+      if (!prodHidden.value) {
+        UI.toast('Please select a product from the search dropdown.', 'warning');
+        searchInput.focus();
+        openMenu(false);
+        return;
+      }
       const form = modalEl.querySelector('#inv-stock-form');
       if (!form.reportValidity()) return;
       const fd = new FormData(form);

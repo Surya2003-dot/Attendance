@@ -261,8 +261,12 @@ function buildDocs() {
     '<script src="js/views/payroll.js?v=4"></script>'
   );
   html = html.replace(
+    '<link rel="stylesheet" href="css/app.css" />',
+    '<link rel="stylesheet" href="css/app.css?v=11" />'
+  );
+  html = html.replace(
     '<script src="js/views/inventory.js"></script>',
-    '<script src="js/views/inventory.js?v=10"></script>'
+    '<script src="js/views/inventory.js?v=11"></script>'
   );
   html = html.replace(
     '<script src="js/api.js"></script>',

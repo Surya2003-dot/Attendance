@@ -790,6 +790,100 @@ h6, h6.fw-bold {
   padding-right: 4px;
 }
 
+/* Searchable Dropdown Combobox */
+.sc-combo {
+  position: relative;
+}
+
+.sc-combo-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.sc-combo-input {
+  padding-right: 60px !important;
+  cursor: text;
+}
+
+.sc-combo-actions {
+  position: absolute;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sc-combo-clear {
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  padding: 2px 5px;
+  border-radius: 4px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sc-combo-clear:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.sc-combo-toggle {
+  border: 0;
+  background: transparent;
+  color: #475569;
+  padding: 2px 4px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sc-combo-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 1080;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 5px;
+}
+
+.sc-combo-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 9px 12px;
+  border-radius: 7px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.sc-combo-item:hover,
+.sc-combo-item.active {
+  background: #eff6ff;
+}
+
+.sc-combo-item.selected {
+  background: #dbeafe;
+}
+
+.sc-combo-empty {
+  padding: 14px 12px;
+  text-align: center;
+  color: #64748b;
+  font-size: 0.92rem;
+}
+
 /* Print Styles */
 @media print {
   @page { size: A4; margin: 12mm; }
