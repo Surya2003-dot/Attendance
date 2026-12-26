@@ -40,7 +40,18 @@ window.App = {
         this.company = session.company || this.company;
         this.showApp();
       } else {
-        this.showLogin();
+        // TEMP FOR TESTING: auto-login as the default admin instead of showing
+        // the login screen, so the app opens straight to the Dashboard.
+        // Remove this try/catch block (restoring `this.showLogin();`) before
+        // using this build for anything other than local testing.
+        try {
+          const data = await API.call('login', 'admin', 'admin123');
+          this.user = data.user;
+          this.company = data.company || this.company;
+          this.showApp();
+        } catch (_autoLoginErr) {
+          this.showLogin();
+        }
       }
     } catch (_err) {
       this.showLogin();
