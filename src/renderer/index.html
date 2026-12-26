@@ -25,14 +25,17 @@
           <label class="form-label small fw-semibold">Username</label>
           <div class="input-group">
             <span class="input-group-text"><i class="bi bi-person"></i></span>
-            <input type="text" class="form-control" id="login-username" placeholder="admin" required autofocus />
+            <input type="text" class="form-control" id="login-username" placeholder="admin" value="admin" required autofocus />
           </div>
         </div>
         <div class="mb-3">
           <label class="form-label small fw-semibold">Password</label>
           <div class="input-group">
             <span class="input-group-text"><i class="bi bi-lock"></i></span>
-            <input type="password" class="form-control" id="login-password" placeholder="••••••••" required />
+            <input type="password" class="form-control" id="login-password" placeholder="••••••••" value="admin123" required />
+            <button type="button" class="btn btn-outline-secondary" id="login-password-toggle" tabindex="-1" aria-label="Show password">
+              <i class="bi bi-eye"></i>
+            </button>
           </div>
         </div>
         <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold" id="login-submit-btn">

@@ -40,18 +40,7 @@ window.App = {
         this.company = session.company || this.company;
         this.showApp();
       } else {
-        // TEMP FOR TESTING: auto-login as the default admin instead of showing
-        // the login screen, so the app opens straight to the Dashboard.
-        // Remove this try/catch block (restoring `this.showLogin();`) before
-        // using this build for anything other than local testing.
-        try {
-          const data = await API.call('login', 'admin', 'admin123');
-          this.user = data.user;
-          this.company = data.company || this.company;
-          this.showApp();
-        } catch (_autoLoginErr) {
-          this.showLogin();
-        }
+        this.showLogin();
       }
     } catch (_err) {
       this.showLogin();
@@ -62,6 +51,17 @@ window.App = {
     const form = document.getElementById('login-form');
     const errBox = document.getElementById('login-error');
     const btn = document.getElementById('login-submit-btn');
+    const pwdInput = document.getElementById('login-password');
+    const pwdToggle = document.getElementById('login-password-toggle');
+
+    if (pwdToggle && pwdInput) {
+      pwdToggle.addEventListener('click', () => {
+        const showing = pwdInput.type === 'text';
+        pwdInput.type = showing ? 'password' : 'text';
+        pwdToggle.querySelector('i').className = showing ? 'bi bi-eye' : 'bi bi-eye-slash';
+        pwdToggle.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+      });
+    }
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
